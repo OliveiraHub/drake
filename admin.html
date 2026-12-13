@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#374df5">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Bolão Francis">
+<meta name="apple-mobile-web-app-title" content="Boteco do Francis">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -405,6 +405,16 @@
   }
   .texto-ajuda { font-size: 14px; color: var(--text-muted); margin: 0 0 16px; }
 
+  .tipo-acerto {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
   .empty-msg {
     color: var(--text-muted);
     font-size: 15px;
@@ -550,9 +560,9 @@
 
   <header>
     <div class="header-left">
-      <img class="logo" src="logo-256.png" alt="Bolão Boteco do Francis 27">
+      <img class="logo" src="logo-256.png" alt="Boteco do Francis">
       <div class="header-titles">
-        <h1>Bolão Boteco do Francis 27</h1>
+        <h1>Boteco do Francis</h1>
         <nav class="main-nav" id="mainNav">
           <a href="participante.html">Participante</a>
           <a href="admin.html" id="navAdminLink">Admin</a>
@@ -791,7 +801,7 @@
           </div>
           <div class="field">
             <label for="bonusPontosInput">Pontos</label>
-            <input type="number" id="bonusPontosInput" required min="1" max="99" value="10">
+            <input type="number" id="bonusPontosInput" required min="1" max="500" value="50">
           </div>
           <div class="field">
             <label for="bonusPrazo">Prazo para responder</label>
@@ -944,24 +954,67 @@
       return err.message;
     }
 
-    // ---------- Cálculo de pontos ----------
-    // Exato = 3 pts | acertou só o resultado (vencedor/empate) = 1 pt | errou = 0 pts
-    function direcaoResultado(casa, fora) {
-      if (casa > fora) return "casa";
-      if (casa < fora) return "fora";
-      return "empate";
+    // ---------- Pontuação ----------
+    // Categorias mutuamente exclusivas: em cada jogo vale só a mais alta.
+    // (Mesmo código em admin.html e participante.html — mantenha os dois iguais.)
+    const CATEGORIAS = {
+      especial:      { nome: "Placar Especial",      pontos: 50, cor: "#e03131", desc: "Acertou o placar exato de uma goleada: diferença de 4 gols ou mais, ou pelo menos 6 gols no total." },
+      exato:         { nome: "Placar Exato",         pontos: 35, cor: "#e8590c", desc: "Acertou o placar exato da partida, sem ser goleada." },
+      vencedor_gols: { nome: "Vencedor + Gols",      pontos: 25, cor: "#2b8a3e", desc: "Acertou quem venceu e quantos gols o vencedor fez, mas errou o placar completo." },
+      vencedor_dif:  { nome: "Vencedor + Diferença", pontos: 20, cor: "#1971c2", desc: "Acertou quem venceu e a diferença de gols, mas errou os gols de cada time." },
+      empate:        { nome: "Empate",               pontos: 20, cor: "#1c7ed6", desc: "Apostou em empate e o jogo empatou, mas com placar diferente do palpite." },
+      vencedor_perd: { nome: "Vencedor + Perd.",     pontos: 15, cor: "#9c36b5", desc: "Acertou quem venceu e quantos gols o perdedor fez." },
+      vencedor:      { nome: "Vencedor",             pontos: 10, cor: "#37b24d", desc: "Acertou somente quem venceu a partida." },
+      dif_gols:      { nome: "Diff + Gols",          pontos: 10, cor: "#1098ad", desc: "Errou o resultado, mas acertou a diferença de gols e os gols de pelo menos um dos times." },
+      diferenca:     { nome: "Diferença",            pontos: 5,  cor: "#c2255c", desc: "Errou o resultado, mas a diferença de gols do palpite foi igual à do jogo." },
+      gols_time:     { nome: "Gols de um Time",      pontos: 5,  cor: "#a61e4d", desc: "Errou o resultado, mas acertou os gols de um dos dois times." },
+      errou:         { nome: "Errou",                pontos: 0,  cor: "#868e96", desc: "Não se encaixou em nenhuma categoria." }
+    };
+    const CATEGORIAS_EXATAS = ["especial", "exato"];
+    const CATEGORIAS_RESULTADO = ["vencedor_gols", "vencedor_dif", "empate", "vencedor_perd", "vencedor"];
+
+    function categoriaDoPalpite(real, palpite) {
+      const rc = Number(real.casa), rf = Number(real.fora);
+      const pc = Number(palpite.casa), pf = Number(palpite.fora);
+      const sentido = (a, b) => (a > b ? 1 : a < b ? -1 : 0);
+      const rs = sentido(rc, rf), ps = sentido(pc, pf);
+      const casaCerta = rc === pc, foraCerta = rf === pf;
+
+      if (casaCerta && foraCerta) {
+        const goleada = Math.abs(rc - rf) >= 4 || rc + rf >= 6;
+        return goleada ? "especial" : "exato";
+      }
+      if (rs === ps) {
+        if (rs === 0) return "empate";
+        const golsVencedor = rs === 1 ? casaCerta : foraCerta;
+        const golsPerdedor = rs === 1 ? foraCerta : casaCerta;
+        if (golsVencedor) return "vencedor_gols";
+        if (rc - rf === pc - pf) return "vencedor_dif";
+        if (golsPerdedor) return "vencedor_perd";
+        return "vencedor";
+      }
+      const mesmaMargem = Math.abs(rc - rf) === Math.abs(pc - pf);
+      const umTime = casaCerta || foraCerta;
+      if (mesmaMargem && umTime) return "dif_gols";
+      if (mesmaMargem) return "diferenca";
+      if (umTime) return "gols_time";
+      return "errou";
     }
 
+    // Retorna os campos gravados no palpite.
     function calcularPontuacaoPalpite(real, palpite) {
-      const exato = real.casa === palpite.casa && real.fora === palpite.fora;
-      if (exato) {
-        return { pontos: 3, acertoExato: true, acertoResultado: false };
-      }
-      const acertouDirecao = direcaoResultado(real.casa, real.fora) === direcaoResultado(palpite.casa, palpite.fora);
-      if (acertouDirecao) {
-        return { pontos: 1, acertoExato: false, acertoResultado: true };
-      }
-      return { pontos: 0, acertoExato: false, acertoResultado: false };
+      const categoria = categoriaDoPalpite(real, palpite);
+      return {
+        categoria,
+        pontos: CATEGORIAS[categoria].pontos,
+        acertoExato: CATEGORIAS_EXATAS.includes(categoria),
+        acertoResultado: CATEGORIAS_RESULTADO.includes(categoria)
+      };
+    }
+
+    function badgeCategoria(categoria) {
+      const c = CATEGORIAS[categoria] || CATEGORIAS.errou;
+      return `<span class="tipo-acerto" style="color:${c.cor}; background:${c.cor}1f;" title="${c.desc}">${c.nome}</span>`;
     }
 
     // ---------- Auth guard ----------
@@ -2054,7 +2107,7 @@
           <td>${descJogo}</td>
           <td>${dataJogo}</td>
           <td>${escapeHtml(data.placarCasa)} x ${escapeHtml(data.placarFora)}</td>
-          <td>${escapeHtml(pontos)}</td>
+          <td>${escapeHtml(pontos)}${jogo?.finalizado && typeof data.pontos === "number" ? badgeCategoria(categoriaDoPalpite({ casa: jogo.placarCasa, fora: jogo.placarFora }, { casa: data.placarCasa, fora: data.placarFora })) : ""}</td>
           <td>
             <button type="button" class="edit-palpite-btn">Editar</button>
             <button type="button" class="delete-palpite-btn">Excluir</button>
@@ -2231,21 +2284,34 @@
           console.warn("Bônus fora do ranking pronto:", err);
         }
 
-        const finalizados = new Set();
-        jogosSnap.forEach((d) => { if (d.data().finalizado) finalizados.add(d.id); });
+        const jogosPorId = new Map();
+        jogosSnap.forEach((d) => jogosPorId.set(d.id, d.data()));
 
-        // palpites: { gameId: { uid: [placarCasa, placarFora, pontos, tipo] } }
-        // tipo: 2 = placar exato, 1 = acertou resultado, 0 = errou
+        // palpites: { gameId: { uid: [placarCasa, placarFora, pontos, categoria] } }
         // Só jogos finalizados: os palpites de jogos abertos continuam secretos.
+        // Aproveita para corrigir palpites com pontos fora da regra atual
+        // (ex.: jogos encerrados antes da mudança de pontuação).
         const palpites = {};
+        const correcoes = [];
         palpitesSnap.forEach((d) => {
           const p = d.data();
-          if (!finalizados.has(p.gameId) || !p.userId) return;
+          const jogo = jogosPorId.get(p.gameId);
+          if (!jogo?.finalizado || !p.userId) return;
+          const certo = calcularPontuacaoPalpite(
+            { casa: jogo.placarCasa, fora: jogo.placarFora },
+            { casa: p.placarCasa, fora: p.placarFora }
+          );
+          if (p.pontos !== certo.pontos || p.categoria !== certo.categoria ||
+              !!p.acertoExato !== certo.acertoExato || !!p.acertoResultado !== certo.acertoResultado) {
+            // fsUpdateDoc direto: não dispara outro recálculo.
+            correcoes.push(fsUpdateDoc(d.ref, certo));
+          }
           (palpites[p.gameId] = palpites[p.gameId] || {})[p.userId] = [
-            Number(p.placarCasa), Number(p.placarFora), Number(p.pontos) || 0,
-            p.acertoExato ? 2 : p.acertoResultado ? 1 : 0
+            Number(p.placarCasa), Number(p.placarFora), certo.pontos, certo.categoria
           ];
         });
+        await Promise.all(correcoes);
+        if (correcoes.length) console.info(`${correcoes.length} palpite(s) recalculado(s) com a regra atual.`);
 
         // bonus: { perguntaId: { uid: [resposta, pontos ou null] } } — só perguntas com prazo encerrado.
         const bonus = {};
@@ -2262,7 +2328,7 @@
         }
 
         const atualizadoEm = Timestamp.now();
-        await fsSetDoc(doc(db, "resumo", "ranking"), { versao: 1, atualizadoEm, palpites, bonus });
+        await fsSetDoc(doc(db, "resumo", "ranking"), { versao: 2, atualizadoEm, palpites, bonus });
         mostrarStatusRanking(atualizadoEm);
       } catch (err) {
         console.error(err);
@@ -2297,12 +2363,12 @@
 
     function lerPontosBonus(v) {
       const n = Number(v);
-      return Number.isInteger(n) && n >= 1 && n <= 99 ? n : null;
+      return Number.isInteger(n) && n >= 1 && n <= 500 ? n : null;
     }
 
     function limparFormBonus() {
       formBonus.reset();
-      document.getElementById("bonusPontosInput").value = 10;
+      document.getElementById("bonusPontosInput").value = 50;
       bonusEditandoId = null;
       bonusSalvarBtn.textContent = "Adicionar";
       bonusCancelarBtn.style.display = "none";
@@ -2319,7 +2385,7 @@
       const prazoData = new Date(prazoValor);
 
       if (!texto) return showGlobalMessage("Escreva a pergunta.", "error");
-      if (pontos === null) return showGlobalMessage("Pontos deve ser um número inteiro de 1 a 99.", "error");
+      if (pontos === null) return showGlobalMessage("Pontos deve ser um número inteiro de 1 a 500.", "error");
       if (!prazoValor || isNaN(prazoData.getTime())) return showGlobalMessage("Informe o prazo para responder.", "error");
 
       const dados = { texto, tipo, pontos, prazo: Timestamp.fromDate(prazoData) };
@@ -2521,9 +2587,7 @@
 
     function tipoAcertoTexto(p, jogo) {
       if (!jogo?.finalizado) return "";
-      if (p.acertoExato) return "Placar exato";
-      if (p.acertoResultado) return "Resultado";
-      return "Errou";
+      return CATEGORIAS[categoriaDoPalpite({ casa: jogo.placarCasa, fora: jogo.placarFora }, { casa: p.placarCasa, fora: p.placarFora })].nome;
     }
 
     exportarBtn.addEventListener("click", async () => {
