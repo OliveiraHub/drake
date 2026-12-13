@@ -930,8 +930,11 @@
     .jogo-tempo { width: 54px; padding-right: 10px; margin-right: 10px; }
     .time-nome { font-size: 15px; }
 
-    .stats-row { gap: 12px; }
-    .stat-card { padding: 16px 18px; }
+    /* Celular: Participantes e Jogos lado a lado; Líder na linha de baixo, largura total */
+    .stats-row { grid-template-columns: 1fr 1fr; gap: 12px; }
+    .stat-card { padding: 14px 16px; }
+    .stat-card.lider { grid-column: 1 / -1; }
+    .stat-card .stat-label { font-size: 12px; letter-spacing: 0.3px; }
     .stat-card .stat-value { font-size: 26px; }
 
     .ranking-card { padding: 16px; }
