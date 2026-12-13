@@ -889,6 +889,74 @@
     font-weight: 500;
   }
 
+  /* ---------- Perfil: avatar, botão do topo e modal ---------- */
+  .avatar {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    overflow: hidden;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    vertical-align: middle;
+  }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .avatar.grande { width: 88px; height: 88px; font-size: 30px; }
+  .perfil-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 12px 4px 4px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .perfil-btn:hover { background: rgba(255, 255, 255, 0.22); }
+  .perfil-btn .avatar { width: 30px; height: 30px; border: 2px solid #ffffff; }
+  .nome-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .nome-btn .escudo { width: 18px; height: 18px; font-size: 7px; }
+  .nome-com-avatar { display: inline-flex; align-items: center; gap: 8px; }
+  .perfil-form { display: flex; flex-direction: column; gap: 14px; }
+  .perfil-foto-linha { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .perfil-foto-acoes { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+  .perfil-campo { display: flex; flex-direction: column; gap: 4px; }
+  .perfil-campo label { font-size: 13px; color: var(--text-muted); }
+  .perfil-campo input {
+    padding: 9px 11px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--card);
+    color: var(--text-strong);
+    font-family: inherit;
+    font-size: 15px;
+  }
+  .perfil-campo small { font-size: 12px; color: var(--text-muted); }
+  .perfil-salvar {
+    align-self: flex-end;
+    padding: 9px 20px;
+    border: none;
+    border-radius: 8px;
+    background: var(--primary);
+    color: var(--on-primary);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .perfil-salvar:disabled { opacity: 0.6; cursor: not-allowed; }
+
   /* ---------- Mobile ---------- */
   @media (max-width: 640px) {
     header {
@@ -972,7 +1040,10 @@
       </div>
     </div>
     <div class="user-area">
-      <span class="user-info" id="userInfo"></span>
+      <button type="button" class="perfil-btn" id="perfilBtn" title="Meu perfil: apelido, foto e time do coração">
+        <span id="perfilAvatarTopo"></span>
+        <span class="user-info" id="userInfo"></span>
+      </button>
       <button id="logoutBtn">Sair</button>
     </div>
   </header>
@@ -1113,6 +1184,39 @@
       </div>
     </div>
   </main>
+
+  <div class="modal-overlay" id="perfilModalOverlay">
+    <div class="modal-box" style="max-width:440px;">
+      <div class="modal-header">
+        <div class="modal-titulo-bloco">
+          <div class="modal-titulo">Meu perfil</div>
+          <div class="modal-confronto">Como você aparece no ranking</div>
+        </div>
+        <button type="button" class="modal-close" id="perfilCloseBtn">&times;</button>
+      </div>
+      <form class="perfil-form" id="perfilForm">
+        <div class="perfil-foto-linha">
+          <span id="perfilFotoPreview"></span>
+          <div class="perfil-foto-acoes">
+            <button type="button" class="aviso-btn" id="perfilFotoBtn">Escolher foto</button>
+            <button type="button" class="link-btn" id="perfilRemoverFotoBtn" style="margin-top:0;">Remover foto</button>
+            <input type="file" id="perfilFotoInput" accept="image/*" hidden>
+          </div>
+        </div>
+        <div class="perfil-campo">
+          <label for="perfilApelido">Apelido</label>
+          <input type="text" id="perfilApelido" maxlength="20" placeholder="Deixe vazio para usar seu nome">
+          <small id="perfilNomeOriginal"></small>
+        </div>
+        <div class="perfil-campo">
+          <label for="perfilTime">Time do coração</label>
+          <input type="text" id="perfilTime" maxlength="30" list="listaTimesPerfil" placeholder="Ex.: Palmeiras">
+          <datalist id="listaTimesPerfil"></datalist>
+        </div>
+        <button type="submit" class="perfil-salvar" id="perfilSalvarBtn">Salvar perfil</button>
+      </form>
+    </div>
+  </div>
 
   <div class="modal-overlay" id="historicoModalOverlay">
     <div class="modal-box">
@@ -1345,10 +1449,12 @@
         console.error(err);
       }
       userInfo.textContent = nomeExibido;
+      atualizarTopoPerfil(nomeExibido);
       marcarLinkAtivo();
 
       try {
         participantesNomes = await loadParticipantesNomes();
+        await loadPerfis();
         await Promise.all([loadMeusPalpites(), loadBonus()]);
         await loadJogosEDias();
       } catch (err) {
@@ -1412,9 +1518,11 @@
     });
 
     // ---------- Participantes (nomes por uid) ----------
+    let usuariosDocs = []; // [{ id, data }] — lido uma vez e reaproveitado pelo ranking
     async function loadParticipantesNomes() {
       const usersRef = collection(db, "users");
       const snapshot = await getDocs(usersRef);
+      usuariosDocs = snapshot.docs.map((d) => ({ id: d.id, data: d.data() }));
       const map = new Map();
       snapshot.forEach((docSnap) => {
         const data = docSnap.data();
@@ -1424,6 +1532,160 @@
       });
       return map;
     }
+
+    // ---------- Perfis (apelido, foto, time do coração) ----------
+    let perfis = new Map(); // uid -> { apelido, time, foto }
+
+    function nomeOriginal(uid) {
+      const u = usuariosDocs.find((x) => x.id === uid)?.data;
+      return u?.nome || u?.email || "Participante";
+    }
+
+    async function loadPerfis() {
+      try {
+        const snap = await getDocs(collection(db, "perfis"));
+        perfis = new Map();
+        snap.forEach((d) => perfis.set(d.id, d.data()));
+      } catch (err) {
+        // Regras novas ainda não publicadas: segue sem perfis.
+        console.warn("Perfis indisponíveis:", err);
+      }
+      perfis.forEach((pf, uid) => {
+        if (pf.apelido) participantesNomes.set(uid, pf.apelido);
+      });
+      if (currentUser) atualizarTopoPerfil(participantesNomes.get(currentUser.uid) || nomeOriginal(currentUser.uid));
+    }
+
+    function avatarHtml(uid, nome, classeExtra = "") {
+      const foto = perfis.get(uid)?.foto;
+      if (foto && foto.startsWith("data:image/jpeg;base64,")) {
+        return `<span class="avatar ${classeExtra}"><img src="${escapeHtml(foto)}" alt=""></span>`;
+      }
+      const iniciais = String(nome || "?").trim().split(/\s+/).slice(0, 2).map((p) => p[0] || "").join("").toUpperCase() || "?";
+      return `<span class="avatar ${classeExtra}" style="background:${corTime(nome)}" aria-hidden="true">${escapeHtml(iniciais)}</span>`;
+    }
+
+    function timeCoracaoHtml(uid) {
+      const time = perfis.get(uid)?.time;
+      return time ? `<span title="Torce para ${escapeHtml(time)}">${escudoHtml(time)}</span>` : "";
+    }
+
+    function atualizarTopoPerfil(nome) {
+      if (!currentUser) return;
+      document.getElementById("userInfo").textContent = nome;
+      document.getElementById("perfilAvatarTopo").innerHTML = avatarHtml(currentUser.uid, nome);
+    }
+
+    // Recorta no centro, reduz para 160x160 e comprime em JPEG (cabe no Firestore).
+    async function processarFoto(file) {
+      const url = URL.createObjectURL(file);
+      try {
+        const img = await new Promise((resolve, reject) => {
+          const i = new Image();
+          i.onload = () => resolve(i);
+          i.onerror = () => reject(new Error("Não foi possível abrir essa imagem."));
+          i.src = url;
+        });
+        const lado = Math.min(img.naturalWidth, img.naturalHeight);
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 160;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, 160, 160);
+        ctx.drawImage(img, (img.naturalWidth - lado) / 2, (img.naturalHeight - lado) / 2, lado, lado, 0, 0, 160, 160);
+        for (const qualidade of [0.85, 0.7, 0.55, 0.4]) {
+          const dataUrl = canvas.toDataURL("image/jpeg", qualidade);
+          if (dataUrl.length <= 45000) return dataUrl;
+        }
+        throw new Error("A imagem ficou grande demais. Tente outra foto.");
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    const perfilOverlay = document.getElementById("perfilModalOverlay");
+    const perfilForm = document.getElementById("perfilForm");
+    const perfilFotoInput = document.getElementById("perfilFotoInput");
+    let perfilFotoEdicao = "";
+
+    function renderPreviewFoto() {
+      const nome = document.getElementById("perfilApelido").value.trim() || nomeOriginal(currentUser.uid);
+      const anterior = perfis.get(currentUser.uid);
+      perfis.set(currentUser.uid, { ...(anterior || {}), foto: perfilFotoEdicao });
+      document.getElementById("perfilFotoPreview").innerHTML = avatarHtml(currentUser.uid, nome, "grande");
+      if (anterior) perfis.set(currentUser.uid, anterior); else perfis.delete(currentUser.uid);
+      document.getElementById("perfilRemoverFotoBtn").hidden = !perfilFotoEdicao;
+    }
+
+    function fecharPerfil() {
+      perfilOverlay.classList.remove("active");
+    }
+
+    document.getElementById("perfilBtn").addEventListener("click", () => {
+      if (!currentUser) return;
+      const pf = perfis.get(currentUser.uid) || {};
+      perfilFotoEdicao = pf.foto || "";
+      document.getElementById("perfilApelido").value = pf.apelido || "";
+      document.getElementById("perfilTime").value = pf.time || "";
+      document.getElementById("perfilNomeOriginal").textContent = `Seu nome no cadastro: ${nomeOriginal(currentUser.uid)}`;
+      document.getElementById("listaTimesPerfil").innerHTML =
+        nomesDosTimes().map((t) => `<option value="${escapeHtml(t)}">`).join("");
+      renderPreviewFoto();
+      perfilOverlay.classList.add("active");
+    });
+
+    document.getElementById("perfilCloseBtn").addEventListener("click", fecharPerfil);
+    perfilOverlay.addEventListener("click", (e) => { if (e.target === perfilOverlay) fecharPerfil(); });
+    document.getElementById("perfilApelido").addEventListener("input", renderPreviewFoto);
+    document.getElementById("perfilFotoBtn").addEventListener("click", () => perfilFotoInput.click());
+    document.getElementById("perfilRemoverFotoBtn").addEventListener("click", () => {
+      perfilFotoEdicao = "";
+      renderPreviewFoto();
+    });
+    perfilFotoInput.addEventListener("change", async () => {
+      const file = perfilFotoInput.files?.[0];
+      perfilFotoInput.value = "";
+      if (!file) return;
+      try {
+        perfilFotoEdicao = await processarFoto(file);
+        renderPreviewFoto();
+      } catch (err) {
+        showGlobalMessage(err.message, "error");
+      }
+    });
+
+    perfilForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const apelido = document.getElementById("perfilApelido").value.trim().slice(0, 20);
+      const time = document.getElementById("perfilTime").value.trim().slice(0, 30);
+      const dados = { apelido, time, foto: perfilFotoEdicao };
+      const botao = document.getElementById("perfilSalvarBtn");
+      botao.disabled = true;
+      try {
+        await setDoc(doc(db, "perfis", currentUser.uid), dados);
+        perfis.set(currentUser.uid, dados);
+        const nome = apelido || nomeOriginal(currentUser.uid);
+        participantesNomes.set(currentUser.uid, nome);
+        atualizarTopoPerfil(nome);
+        if (dadosRanking?.usuarios.has(currentUser.uid)) {
+          dadosRanking.usuarios.get(currentUser.uid).nome = nome;
+          renderStats(dadosRanking.usuarios.size, allJogos.filter((j) => j.data.finalizado).length, calcularRanking("geral"));
+          renderRankingAtual();
+        }
+        fecharPerfil();
+        showGlobalMessage("Perfil salvo.", "success");
+      } catch (err) {
+        console.error(err);
+        showGlobalMessage(
+          err.code === "permission-denied"
+            ? "Não foi possível salvar o perfil (permissão negada). Avise o administrador."
+            : "Erro ao salvar o perfil: " + err.message,
+          "error"
+        );
+      } finally {
+        botao.disabled = false;
+      }
+    });
 
     // ---------- Palpites por jogo ----------
     // Todos os palpites do usuário logado numa única consulta (em vez de um por jogo).
@@ -1839,6 +2101,7 @@
       if (e.key === "Escape") {
         fecharModal();
         fecharHistorico();
+        fecharPerfil();
       }
     });
 
@@ -1853,10 +2116,12 @@
       modalTableBody.innerHTML = `<tr><td colspan="5" class="empty-msg">Carregando...</td></tr>`;
       modalOverlay.classList.add("active");
 
-      const snap = await getTodosPalpites(gameId);
+      const doResumo = data.finalizado && palpitesResumoPorJogo?.get(gameId);
+      const docsPalpites = doResumo
+        ? doResumo
+        : (await getTodosPalpites(gameId)).docs.map((d) => d.data());
       const linhas = [];
-      snap.forEach((p) => {
-        const pd = p.data();
+      docsPalpites.forEach((pd) => {
         linhas.push({
           uid: pd.userId,
           nome: participantesNomes.get(pd.userId) || "Participante",
@@ -1898,7 +2163,7 @@
           return `
             <tr class="${isUsuario ? "linha-usuario" : ""}">
               <td>${idx + 1}</td>
-              <td>${escapeHtml(l.nome)}</td>
+              <td><span class="nome-com-avatar">${avatarHtml(l.uid, l.nome)}${escapeHtml(l.nome)}</span></td>
               <td>${escapeHtml(l.placarCasa)} x ${escapeHtml(l.placarFora)}</td>
               <td>${tipoHtml}</td>
               <td>${pontosHtml}</td>
@@ -1915,19 +2180,66 @@
     let rankingExibido = [];
     const rankingFiltro = document.getElementById("rankingFiltro");
 
+    // Palpites de jogos finalizados vindos do ranking pronto: gameId -> [palpite, ...]
+    let palpitesResumoPorJogo = null;
+
     async function carregarRanking() {
-      const participantesSnap = await getDocs(collection(db, "users"));
       const usuarios = new Map();
-      participantesSnap.forEach((docSnap) => {
-        const data = docSnap.data();
-        usuarios.set(docSnap.id, { nome: data.nome || data.email || "Participante" });
+      usuariosDocs.forEach(({ id, data }) => {
+        usuarios.set(id, { nome: participantesNomes.get(id) || data.nome || data.email || "Participante" });
       });
+      const jogosFinalizadosIds = allJogos.filter((j) => j.data.finalizado).map((j) => j.id);
+
+      // 1º: ranking pronto, gravado pelo admin (1 leitura só).
+      let resumo = null;
+      try {
+        const snap = await getDoc(doc(db, "resumo", "ranking"));
+        if (snap.exists()) resumo = snap.data();
+      } catch (err) {
+        console.warn("Ranking pronto indisponível, calculando pelo jeito antigo:", err);
+      }
+
+      if (resumo) {
+        const palpites = [];
+        palpitesResumoPorJogo = new Map();
+        Object.entries(resumo.palpites || {}).forEach(([gameId, porUsuario]) => {
+          const lista = [];
+          Object.entries(porUsuario || {}).forEach(([userId, v]) => {
+            const [placarCasa, placarFora, pontos, tipo] = v;
+            const palpite = { userId, gameId, placarCasa, placarFora, pontos,
+              acertoExato: tipo === 2, acertoResultado: tipo === 1 };
+            palpites.push(palpite);
+            lista.push(palpite);
+          });
+          palpitesResumoPorJogo.set(gameId, lista);
+        });
+
+        const respostasBonus = [];
+        const perguntasNoResumo = new Set(Object.keys(resumo.bonus || {}));
+        Object.entries(resumo.bonus || {}).forEach(([perguntaId, porUsuario]) => {
+          Object.entries(porUsuario || {}).forEach(([userId, [resposta, pontos]]) => {
+            respostasBonus.push({ userId, perguntaId, resposta, ...(typeof pontos === "number" ? { pontos } : {}) });
+          });
+        });
+        // Pergunta que encerrou depois do último cálculo: busca só ela.
+        const faltando = bonusPerguntas.filter((q) => bonusFechado(q) && !perguntasNoResumo.has(q.id));
+        const extras = await Promise.all(faltando.map((q) => getRespostasBonus(q.id).catch(() => null)));
+        extras.forEach((snap) => snap && snap.forEach((d) => respostasBonus.push(d.data())));
+
+        dadosRanking = { usuarios, palpites, respostasBonus };
+        preencherFiltroRanking();
+        renderStats(usuarios.size, jogosFinalizadosIds.length, calcularRanking("geral"));
+        renderRankingAtual();
+        return;
+      }
+
+      // 2º (reserva): sem ranking pronto, busca os palpites jogo a jogo.
+      palpitesResumoPorJogo = null;
 
       // As regras do Firestore não deixam o participante listar a coleção
       // "palpites" inteira (ele não pode ver palpites de jogos ainda abertos).
       // Por isso buscamos os palpites jogo a jogo, só dos jogos finalizados —
       // que são os únicos que valem pontos.
-      const jogosFinalizadosIds = allJogos.filter((j) => j.data.finalizado).map((j) => j.id);
       const palpitesSnaps = await Promise.all(
         jogosFinalizadosIds.map((gameId) => getTodosPalpites(gameId))
       );
@@ -2066,7 +2378,7 @@
 
         tr.innerHTML = `
           <td class="posicao-cel">${posicaoTexto}</td>
-          <td class="nome-participante"><button type="button" class="nome-btn">${escapeHtml(r.nome)}</button></td>
+          <td class="nome-participante"><button type="button" class="nome-btn">${avatarHtml(r.uid, r.nome)}<span>${escapeHtml(r.nome)}</span>${timeCoracaoHtml(r.uid)}</button></td>
           <td class="pontos-col">
             <div class="pontos-valor">${r.pontos} pts${bonusTexto}</div>
             <div class="barra-bg"><div class="barra-fill" style="width:${larguraBarra}%"></div></div>
@@ -2110,7 +2422,9 @@
       if (!dadosRanking) return;
       const { usuarios, palpites, respostasBonus } = dadosRanking;
       const geral = calcularRanking("geral").find((r) => r.uid === uid);
-      document.getElementById("historicoNome").textContent = usuarios.get(uid)?.nome || "Participante";
+      const nomeHist = usuarios.get(uid)?.nome || "Participante";
+      document.getElementById("historicoNome").innerHTML =
+        `<span class="nome-com-avatar">${avatarHtml(uid, nomeHist)}${escapeHtml(nomeHist)}${timeCoracaoHtml(uid)}</span>`;
       document.getElementById("historicoTotal").textContent = geral ? `${geral.pontos} pts` : "";
 
       const finalizados = allJogos

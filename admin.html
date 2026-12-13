@@ -597,6 +597,8 @@
 
         <div class="toolbar-participantes">
           <span class="contagem-pagos" id="contagemPagos"></span>
+          <span class="contagem-pagos" id="rankingStatus" title="O ranking que os participantes veem é recalculado automaticamente a cada alteração"></span>
+          <button type="button" class="acao-btn" id="recalcularRankingBtn">Atualizar ranking</button>
           <button type="button" class="acao-btn" id="exportarBtn" title="Baixa uma planilha com participantes, jogos, palpites, bônus e ranking">Baixar backup (Excel)</button>
         </div>
 
@@ -869,17 +871,31 @@
       getFirestore,
       doc,
       getDoc,
-      setDoc,
+      setDoc as fsSetDoc,
       collection,
-      addDoc,
+      addDoc as fsAddDoc,
       getDocs,
       query,
       where,
       orderBy,
-      updateDoc,
-      deleteDoc,
+      updateDoc as fsUpdateDoc,
+      deleteDoc as fsDeleteDoc,
       Timestamp
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // ---------- Ranking pronto (economia de leituras) ----------
+    // Toda alteração em jogos, palpites, bônus ou participantes agenda um
+    // recálculo do ranking, salvo num único documento "resumo/ranking".
+    // Os participantes leem só esse documento, em vez de milhares de palpites.
+    const COLECOES_DO_RANKING = ["jogos", "palpites", "bonusPerguntas", "bonusRespostas", "users"];
+    function afetaRanking(ref) {
+      const caminho = String(ref?.path || "");
+      return COLECOES_DO_RANKING.some((c) => caminho === c || caminho.startsWith(c + "/"));
+    }
+    async function setDoc(ref, ...resto) { const r = await fsSetDoc(ref, ...resto); if (afetaRanking(ref)) agendarRecalculoRanking(); return r; }
+    async function addDoc(ref, ...resto) { const r = await fsAddDoc(ref, ...resto); if (afetaRanking(ref)) agendarRecalculoRanking(); return r; }
+    async function updateDoc(ref, ...resto) { const r = await fsUpdateDoc(ref, ...resto); if (afetaRanking(ref)) agendarRecalculoRanking(); return r; }
+    async function deleteDoc(ref, ...resto) { const r = await fsDeleteDoc(ref, ...resto); if (afetaRanking(ref)) agendarRecalculoRanking(); return r; }
 
     const firebaseConfig = {
       apiKey: "AIzaSyDMuZb6L2HjddNtvJQHrqADlTuTHnwJ2M8",
@@ -975,6 +991,7 @@
       loadJogos();
       loadPalpites();
       loadBonusAdmin();
+      verificarResumoRanking();
     });
 
     // ---------- Meus dados (admin) ----------
@@ -1260,6 +1277,7 @@
               const respostasSnap = await getDocs(query(collection(db, "bonusRespostas"), where("userId", "==", docId)));
               await Promise.all(respostasSnap.docs.map((r) => deleteDoc(r.ref)));
               await deleteDoc(doc(db, "pagamentos", docId));
+              await deleteDoc(doc(db, "perfis", docId));
             } catch (err) {
               console.warn("Não foi possível limpar bônus/pagamento:", err);
             }
@@ -2163,6 +2181,103 @@
       loadPalpites().finally(() => {
         atualizarPalpitesBtn.disabled = false;
       });
+    });
+
+
+    let recalculoTimer = null;
+    let recalculoEmAndamento = false;
+    let recalculoPendente = false;
+    const rankingStatus = document.getElementById("rankingStatus");
+    const recalcularRankingBtn = document.getElementById("recalcularRankingBtn");
+
+    function agendarRecalculoRanking() {
+      clearTimeout(recalculoTimer);
+      rankingStatus.textContent = "Ranking: atualizando…";
+      // Espera 2 s: várias alterações seguidas (ex.: lançar resultado) viram um recálculo só.
+      recalculoTimer = setTimeout(recalcularRanking, 2000);
+    }
+
+    function mostrarStatusRanking(ts) {
+      rankingStatus.textContent = ts ? `Ranking atualizado em ${formatDataHora(ts)}` : "Ranking ainda não gerado";
+    }
+
+    async function verificarResumoRanking() {
+      try {
+        const snap = await getDoc(doc(db, "resumo", "ranking"));
+        if (snap.exists()) mostrarStatusRanking(snap.data().atualizadoEm);
+        else await recalcularRanking();
+      } catch (err) {
+        console.error(err);
+        rankingStatus.textContent = "Ranking pronto indisponível: publique as regras novas do Firestore.";
+      }
+    }
+
+    async function recalcularRanking() {
+      if (recalculoEmAndamento) { recalculoPendente = true; return; }
+      recalculoEmAndamento = true;
+      recalcularRankingBtn.disabled = true;
+      try {
+        const [jogosSnap, palpitesSnap] = await Promise.all([
+          getDocs(collection(db, "jogos")),
+          getDocs(collection(db, "palpites"))
+        ]);
+        let perguntasSnap = null, respostasSnap = null;
+        try {
+          [perguntasSnap, respostasSnap] = await Promise.all([
+            getDocs(collection(db, "bonusPerguntas")),
+            getDocs(collection(db, "bonusRespostas"))
+          ]);
+        } catch (err) {
+          console.warn("Bônus fora do ranking pronto:", err);
+        }
+
+        const finalizados = new Set();
+        jogosSnap.forEach((d) => { if (d.data().finalizado) finalizados.add(d.id); });
+
+        // palpites: { gameId: { uid: [placarCasa, placarFora, pontos, tipo] } }
+        // tipo: 2 = placar exato, 1 = acertou resultado, 0 = errou
+        // Só jogos finalizados: os palpites de jogos abertos continuam secretos.
+        const palpites = {};
+        palpitesSnap.forEach((d) => {
+          const p = d.data();
+          if (!finalizados.has(p.gameId) || !p.userId) return;
+          (palpites[p.gameId] = palpites[p.gameId] || {})[p.userId] = [
+            Number(p.placarCasa), Number(p.placarFora), Number(p.pontos) || 0,
+            p.acertoExato ? 2 : p.acertoResultado ? 1 : 0
+          ];
+        });
+
+        // bonus: { perguntaId: { uid: [resposta, pontos ou null] } } — só perguntas com prazo encerrado.
+        const bonus = {};
+        if (perguntasSnap && respostasSnap) {
+          const encerradas = new Set();
+          perguntasSnap.forEach((d) => { if (dataHoraMs(d.data().prazo) <= Date.now()) encerradas.add(d.id); });
+          respostasSnap.forEach((d) => {
+            const r = d.data();
+            if (!encerradas.has(r.perguntaId) || !r.userId) return;
+            (bonus[r.perguntaId] = bonus[r.perguntaId] || {})[r.userId] = [
+              String(r.resposta ?? ""), typeof r.pontos === "number" ? r.pontos : null
+            ];
+          });
+        }
+
+        const atualizadoEm = Timestamp.now();
+        await fsSetDoc(doc(db, "resumo", "ranking"), { versao: 1, atualizadoEm, palpites, bonus });
+        mostrarStatusRanking(atualizadoEm);
+      } catch (err) {
+        console.error(err);
+        rankingStatus.textContent = "Erro ao atualizar o ranking: " + err.message;
+      } finally {
+        recalculoEmAndamento = false;
+        recalcularRankingBtn.disabled = false;
+        if (recalculoPendente) { recalculoPendente = false; agendarRecalculoRanking(); }
+      }
+    }
+
+    recalcularRankingBtn.addEventListener("click", async () => {
+      clearTimeout(recalculoTimer);
+      await recalcularRanking();
+      if (!rankingStatus.textContent.startsWith("Erro")) showGlobalMessage("Ranking atualizado para os participantes.", "success");
     });
 
     // ---------- Bônus ----------
