@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Drake</title>
-<link rel="icon" type="image/png" href="logo.png">
+<link rel="icon" type="image/png" href="logo-256.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -130,7 +130,7 @@
 <body>
 
   <div class="card" id="loginCard">
-    <img class="logo" src="logo.png" alt="Drake">
+    <img class="logo" src="logo-256.png" alt="Drake">
     <h1>Drake</h1>
     <p class="subtitle">Faça login para acessar o bolão</p>
 
@@ -150,7 +150,7 @@
   </div>
 
   <div class="card" id="trocaSenhaCard" style="display:none;">
-    <img class="logo" src="logo.png" alt="Drake">
+    <img class="logo" src="logo-256.png" alt="Drake">
     <h1>Drake</h1>
     <p class="subtitle">Este é seu primeiro acesso. Defina uma nova senha para continuar.</p>
 
@@ -312,7 +312,15 @@
       if (user) {
         await handleUser(user);
       } else {
-        showMessage(messageEl, "", "");
+        // As páginas internas redirecionam para cá com ?sessaoExpirada=1
+        // depois de 1h sem atividade.
+        const sessaoExpirada = new URLSearchParams(window.location.search).has("sessaoExpirada");
+        if (sessaoExpirada) {
+          showMessage(messageEl, "Sua sessão expirou por inatividade. Faça login novamente.", "info");
+          history.replaceState(null, "", window.location.pathname);
+        } else {
+          showMessage(messageEl, "", "");
+        }
         setLoading(loginBtn, false);
       }
     });

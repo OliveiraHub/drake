@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Drake - Admin</title>
-<link rel="icon" type="image/png" href="logo.png">
+<link rel="icon" type="image/png" href="logo-256.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -407,7 +407,7 @@
 
   <header>
     <div class="header-left">
-      <img class="logo" src="logo.png" alt="Drake">
+      <img class="logo" src="logo-256.png" alt="Drake">
       <div class="header-titles">
         <h1>Drake</h1>
         <nav class="main-nav" id="mainNav">
@@ -691,12 +691,20 @@
     const logoutBtn = document.getElementById("logoutBtn");
     const globalMessage = document.getElementById("globalMessage");
 
+    let globalMessageTimer = null;
     function showGlobalMessage(text, type) {
+      clearTimeout(globalMessageTimer);
       globalMessage.textContent = text;
       globalMessage.className = type || "";
       if (text) {
-        setTimeout(() => { globalMessage.textContent = ""; globalMessage.className = ""; }, 9000);
+        globalMessageTimer = setTimeout(() => { globalMessage.textContent = ""; globalMessage.className = ""; }, 9000);
       }
+    }
+
+    // Placar válido = inteiro de 0 a 99 (mesma regra do Firestore). Retorna null se inválido.
+    function lerPlacar(valor) {
+      const v = String(valor).trim();
+      return /^\d{1,2}$/.test(v) ? parseInt(v, 10) : null;
     }
 
     function escapeHtml(str) {
@@ -803,7 +811,7 @@
       // painel "Trocar senha" abaixo.
       minhaSenhaCard.style.display = temSenha ? "none" : "block";
       trocarSenhaCard.style.display = temSenha ? "block" : "none";
-      minhaSenhaInfo.textContent = "Sua conta ainda não tem senha cadastrada. Defina uma para poder entrar com email e senha (o login com Google foi removido).";
+      minhaSenhaInfo.textContent = "Sua conta ainda não tem senha cadastrada. Defina uma para poder entrar com email e senha.";
     }
 
     formMinhaSenha.addEventListener("submit", async (e) => {
@@ -956,7 +964,9 @@
         const deleteBtn = tr.querySelector(".delete-participante-btn");
         deleteBtn.addEventListener("click", async () => {
           const confirmado = confirm(
-            `Excluir o participante ${data.nome}? Todos os palpites dele também serão excluídos. Essa ação não pode ser desfeita.`
+            `Excluir o participante ${data.nome}? Todos os palpites dele também serão excluídos. Essa ação não pode ser desfeita.\n\n` +
+            `Atenção: o login (${data.email}) continua existindo no Firebase. Para usar esse e-mail de novo, ` +
+            `apague-o também em Firebase → Authentication → Usuários.`
           );
           if (!confirmado) return;
 
@@ -968,7 +978,10 @@
             await Promise.all(palpitesSnap.docs.map((p) => deleteDoc(p.ref)));
 
             await deleteDoc(doc(db, "users", docId));
-            showGlobalMessage("Participante e palpites relacionados excluídos com sucesso.", "success");
+            showGlobalMessage(
+              `Participante e palpites excluídos. Lembre-se de apagar o login ${data.email} em Firebase → Authentication → Usuários se quiser reutilizar o e-mail.`,
+              "success"
+            );
             loadParticipantes();
           } catch (err) {
             console.error(err);
@@ -982,7 +995,7 @@
 
       tr.innerHTML = `
         <td><input type="text" class="edit-input" data-campo="nome" value="${escapeHtml(data.nome)}"></td>
-        <td><input type="email" class="edit-input" data-campo="email" value="${escapeHtml(data.email)}"></td>
+        <td title="O e-mail é o login e só pode ser alterado no Firebase (Authentication).">${escapeHtml(data.email)}</td>
         <td>${statusBadge}</td>
         <td>
           <button type="button" class="save-edit-btn">Salvar</button>
@@ -991,7 +1004,6 @@
       `;
 
       const inputNome = tr.querySelector('[data-campo="nome"]');
-      const inputEmail = tr.querySelector('[data-campo="email"]');
       const saveBtn = tr.querySelector(".save-edit-btn");
       const cancelBtn = tr.querySelector(".cancel-edit-btn");
 
@@ -1001,16 +1013,16 @@
 
       saveBtn.addEventListener("click", async () => {
         const nome = inputNome.value.trim();
-        const email = inputEmail.value.trim().toLowerCase();
 
-        if (!nome || !email) {
-          showGlobalMessage("Preencha nome e email.", "error");
+        if (!nome) {
+          showGlobalMessage("Preencha o nome.", "error");
           return;
         }
 
         saveBtn.disabled = true;
         try {
-          await updateDoc(doc(db, "users", docId), { nome, email });
+          // Só o nome é editável: mudar o e-mail aqui não mudaria o login.
+          await updateDoc(doc(db, "users", docId), { nome });
           showGlobalMessage("Participante atualizado com sucesso.", "success");
           loadParticipantes();
         } catch (err) {
@@ -1067,7 +1079,15 @@
         loadParticipantes();
       } catch (err) {
         console.error(err);
-        showGlobalMessage("Erro ao cadastrar participante: " + traduzirErroAuth(err), "error");
+        if (err?.code === "auth/email-already-in-use") {
+          showGlobalMessage(
+            `Já existe um login com o e-mail ${email}. Se esse participante foi excluído antes, apague o login em ` +
+            `Firebase → Authentication → Usuários e cadastre de novo.`,
+            "error"
+          );
+        } else {
+          showGlobalMessage("Erro ao cadastrar participante: " + traduzirErroAuth(err), "error");
+        }
       } finally {
         submitBtn.disabled = false;
       }
@@ -1136,7 +1156,7 @@
     function criarLinhaJogo(docId, data, editing) {
       const tr = document.createElement("tr");
       const placar = data.finalizado
-        ? `${data.placarCasa} x ${data.placarFora}`
+        ? `${escapeHtml(data.placarCasa)} x ${escapeHtml(data.placarFora)}`
         : "Pendente";
 
       if (!editing) {
@@ -1189,9 +1209,9 @@
         <td><input type="text" class="edit-input" data-campo="timeFora" value="${escapeHtml(data.timeFora)}"></td>
         <td><input type="datetime-local" class="edit-input" data-campo="dataHora" value="${toDatetimeLocalValue(data.dataHora)}"></td>
         <td>
-          <input type="number" min="0" class="placar-input" data-placar-casa value="${data.finalizado ? data.placarCasa : ""}">
+          <input type="number" min="0" max="99" step="1" class="placar-input" data-placar-casa value="${data.finalizado ? escapeHtml(data.placarCasa) : ""}">
           x
-          <input type="number" min="0" class="placar-input" data-placar-fora value="${data.finalizado ? data.placarFora : ""}">
+          <input type="number" min="0" max="99" step="1" class="placar-input" data-placar-fora value="${data.finalizado ? escapeHtml(data.placarFora) : ""}">
         </td>
         <td>
           <button type="button" class="save-edit-btn">Salvar</button>
@@ -1240,10 +1260,10 @@
         let placarCasa = null;
         let placarFora = null;
         if (ambosPlacaresPreenchidos) {
-          placarCasa = parseInt(placarCasaVal, 10);
-          placarFora = parseInt(placarForaVal, 10);
-          if (isNaN(placarCasa) || isNaN(placarFora)) {
-            showGlobalMessage("Placar inválido.", "error");
+          placarCasa = lerPlacar(placarCasaVal);
+          placarFora = lerPlacar(placarForaVal);
+          if (placarCasa === null || placarFora === null) {
+            showGlobalMessage("Placar inválido: use números inteiros de 0 a 99.", "error");
             return;
           }
         }
@@ -1627,8 +1647,8 @@
           <td>${escapeHtml(nomeParticipante)}</td>
           <td>${descJogo}</td>
           <td>${dataJogo}</td>
-          <td>${data.placarCasa} x ${data.placarFora}</td>
-          <td>${pontos}</td>
+          <td>${escapeHtml(data.placarCasa)} x ${escapeHtml(data.placarFora)}</td>
+          <td>${escapeHtml(pontos)}</td>
           <td>
             <button type="button" class="edit-palpite-btn">Editar</button>
             <button type="button" class="delete-palpite-btn">Excluir</button>
@@ -1667,11 +1687,11 @@
         <td>${descJogo}</td>
         <td>${dataJogo}</td>
         <td>
-          <input type="number" min="0" class="placar-input" data-placar-casa value="${data.placarCasa}">
+          <input type="number" min="0" max="99" step="1" class="placar-input" data-placar-casa value="${escapeHtml(data.placarCasa)}">
           x
-          <input type="number" min="0" class="placar-input" data-placar-fora value="${data.placarFora}">
+          <input type="number" min="0" max="99" step="1" class="placar-input" data-placar-fora value="${escapeHtml(data.placarFora)}">
         </td>
-        <td>${pontos}</td>
+        <td>${escapeHtml(pontos)}</td>
         <td>
           <button type="button" class="save-edit-btn">Salvar</button>
           <button type="button" class="cancel-edit-btn">Cancelar</button>
@@ -1688,11 +1708,11 @@
       });
 
       saveBtn.addEventListener("click", async () => {
-        const placarCasa = parseInt(inputPlacarCasa.value, 10);
-        const placarFora = parseInt(inputPlacarFora.value, 10);
+        const placarCasa = lerPlacar(inputPlacarCasa.value);
+        const placarFora = lerPlacar(inputPlacarFora.value);
 
-        if (isNaN(placarCasa) || isNaN(placarFora)) {
-          showGlobalMessage("Preencha o placar dos dois times.", "error");
+        if (placarCasa === null || placarFora === null) {
+          showGlobalMessage("Preencha o placar dos dois times com números inteiros de 0 a 99.", "error");
           return;
         }
 

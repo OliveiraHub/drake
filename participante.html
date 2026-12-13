@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Drake - Participante</title>
-<link rel="icon" type="image/png" href="logo.png">
+<link rel="icon" type="image/png" href="logo-256.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -633,7 +633,7 @@
 
   <header>
     <div class="header-left">
-      <img class="logo" src="logo.png" alt="Drake">
+      <img class="logo" src="logo-256.png" alt="Drake">
       <div class="header-titles">
         <h1>Drake</h1>
         <nav class="main-nav" id="mainNav" style="display:none;">
@@ -784,11 +784,13 @@
 
     const UMA_HORA_MS = 60 * 60 * 1000;
 
+    let globalMessageTimer = null;
     function showGlobalMessage(text, type) {
+      clearTimeout(globalMessageTimer);
       globalMessage.textContent = text;
       globalMessage.className = type || "";
       if (text) {
-        setTimeout(() => { globalMessage.textContent = ""; globalMessage.className = ""; }, 4000);
+        globalMessageTimer = setTimeout(() => { globalMessage.textContent = ""; globalMessage.className = ""; }, 4000);
       }
     }
 
@@ -846,6 +848,7 @@
     let diasDisponiveis = [];
     let currentDiaIndex = -1;
     let calendarioAnoMes = null; // { ano, mes } do mês exibido no calendário (mes é 0-based)
+    let renderDiaToken = 0; // evita misturar cards de dias diferentes ao clicar rápido nas setas
 
     // ---------- Auth guard ----------
     onAuthStateChanged(auth, async (user) => {
@@ -1130,15 +1133,16 @@
       nextDiaBtn.disabled = currentDiaIndex >= diasDisponiveis.length - 1;
 
       const jogosDoDia = allJogos.filter((j) => getDataKey(j.data.dataHora) === diaKey);
+      const token = ++renderDiaToken;
+
+      const cards = await Promise.all(jogosDoDia.map((jogoDoc) => criarJogoCard(jogoDoc)));
+      // Se o usuário trocou de dia enquanto carregava, descarta este resultado.
+      if (token !== renderDiaToken) return;
 
       listaJogosDia.innerHTML = "";
       diaEmptyMsg.style.display = jogosDoDia.length === 0 ? "block" : "none";
       diaEmptyMsg.textContent = "Nenhum jogo cadastrado nesse dia.";
-
-      for (const jogoDoc of jogosDoDia) {
-        const card = await criarJogoCard(jogoDoc);
-        listaJogosDia.appendChild(card);
-      }
+      cards.forEach((card) => listaJogosDia.appendChild(card));
     }
 
     async function criarJogoCard(jogoDoc) {
@@ -1161,17 +1165,28 @@
             <span class="status-pill aberto">Aberto</span>
           </div>
           <div class="palpite-form">
-            <input type="number" min="0" class="placar-input" data-casa value="${meuPalpite ? meuPalpite.placarCasa : ""}">
+            <input type="number" min="0" max="99" step="1" inputmode="numeric" class="placar-input" data-casa value="${meuPalpite ? escapeHtml(meuPalpite.placarCasa) : ""}">
             <span class="vs">x</span>
-            <input type="number" min="0" class="placar-input" data-fora value="${meuPalpite ? meuPalpite.placarFora : ""}">
+            <input type="number" min="0" max="99" step="1" inputmode="numeric" class="placar-input" data-fora value="${meuPalpite ? escapeHtml(meuPalpite.placarFora) : ""}">
           </div>
         `;
 
         const inputCasa = card.querySelector("[data-casa]");
         const inputFora = card.querySelector("[data-fora]");
         let salvando = false;
+        let salvarDeNovo = false; // o placar mudou enquanto um salvamento estava em andamento
+        let timerDigitacao = null;
+        let ultimoSalvo = meuPalpite ? `${meuPalpite.placarCasa}x${meuPalpite.placarFora}` : null;
+
+        // Aceita só inteiros de 0 a 99 (mesma regra do Firestore).
+        function lerPlacar(input) {
+          const valor = input.value.trim();
+          return /^\d{1,2}$/.test(valor) ? parseInt(valor, 10) : null;
+        }
 
         async function salvarPalpiteAutomatico() {
+          clearTimeout(timerDigitacao);
+
           // Revalida o prazo no instante da mudança. A garantia final, à prova de
           // DevTools, vem das Firestore Security Rules — isto é só feedback imediato.
           if (!jogoAindaAberto(data)) {
@@ -1180,18 +1195,24 @@
             return;
           }
 
-          const placarCasa = parseInt(inputCasa.value, 10);
-          const placarFora = parseInt(inputFora.value, 10);
+          // Só salva quando os dois campos estiverem preenchidos.
+          if (inputCasa.value.trim() === "" || inputFora.value.trim() === "") return;
 
-          if (isNaN(placarCasa) || isNaN(placarFora)) {
-            // Só salva quando os dois campos estiverem preenchidos com números válidos.
+          const placarCasa = lerPlacar(inputCasa);
+          const placarFora = lerPlacar(inputFora);
+          if (placarCasa === null || placarFora === null) {
+            showGlobalMessage("O placar deve ser um número inteiro de 0 a 99.", "error");
             return;
           }
 
-          if (salvando) return;
+          const chave = `${placarCasa}x${placarFora}`;
+          if (chave === ultimoSalvo) return;
+
+          if (salvando) {
+            salvarDeNovo = true;
+            return;
+          }
           salvando = true;
-          inputCasa.disabled = true;
-          inputFora.disabled = true;
           try {
             const palpiteId = `${currentUser.uid}_${gameId}`;
             await setDoc(doc(db, "palpites", palpiteId), {
@@ -1200,7 +1221,8 @@
               placarCasa,
               placarFora
             });
-            showGlobalMessage("Palpite salvo com sucesso.", "success");
+            ultimoSalvo = chave;
+            showGlobalMessage(`Palpite salvo: ${data.timeCasa} ${placarCasa} x ${placarFora} ${data.timeFora}.`, "success");
           } catch (err) {
             console.error(err);
             if (err.code === "permission-denied") {
@@ -1211,15 +1233,38 @@
             }
           } finally {
             salvando = false;
-            inputCasa.disabled = false;
-            inputFora.disabled = false;
+            if (salvarDeNovo) {
+              salvarDeNovo = false;
+              salvarPalpiteAutomatico();
+            }
           }
         }
 
-        inputCasa.addEventListener("change", salvarPalpiteAutomatico);
-        inputFora.addEventListener("change", salvarPalpiteAutomatico);
+        // Salva sozinho logo depois que a pessoa para de digitar (sem precisar
+        // clicar fora do campo) e também ao sair do campo.
+        function agendarSalvamento() {
+          clearTimeout(timerDigitacao);
+          timerDigitacao = setTimeout(salvarPalpiteAutomatico, 800);
+        }
+
+        [inputCasa, inputFora].forEach((input) => {
+          input.addEventListener("input", agendarSalvamento);
+          input.addEventListener("change", salvarPalpiteAutomatico);
+        });
       } else {
-        const resultadoTexto = data.finalizado ? `${data.placarCasa} - ${data.placarFora}` : "Aguardando";
+        const jaComecou = getDataHoraMs(data.dataHora) <= Date.now();
+        let resultadoTexto = "";
+        let statusTexto;
+        if (data.finalizado) {
+          resultadoTexto = `${escapeHtml(data.placarCasa)} - ${escapeHtml(data.placarFora)}`;
+          statusTexto = "Encerrado";
+        } else if (jaComecou) {
+          resultadoTexto = "Aguardando";
+          statusTexto = "Em andamento";
+        } else {
+          // Falta 1h ou menos: palpites fechados, mas o jogo ainda não começou.
+          statusTexto = "Palpites fechados";
+        }
 
         card.innerHTML = `
           <div class="jogo-linha-principal">
@@ -1227,8 +1272,8 @@
               <span class="confronto">${escapeHtml(data.timeCasa)}<span class="vs">x</span>${escapeHtml(data.timeFora)}</span>
               <span class="jogo-datahora-compacta">${formatDataHora(data.dataHora)}</span>
             </div>
-            <span class="resultado-compacto">${resultadoTexto}</span>
-            <span class="status-pill fechado">Encerrado</span>
+            ${resultadoTexto ? `<span class="resultado-compacto">${resultadoTexto}</span>` : ""}
+            <span class="status-pill fechado">${statusTexto}</span>
           </div>
         `;
 
@@ -1312,7 +1357,7 @@
             <tr class="${isUsuario ? "linha-usuario" : ""}">
               <td>${idx + 1}</td>
               <td>${escapeHtml(l.nome)}</td>
-              <td>${l.placarCasa} x ${l.placarFora}</td>
+              <td>${escapeHtml(l.placarCasa)} x ${escapeHtml(l.placarFora)}</td>
               <td>${tipoHtml}</td>
               <td>${pontosHtml}</td>
             </tr>
@@ -1360,8 +1405,23 @@
         });
       });
 
-      const ranking = Array.from(participantesPorUid.values())
-        .sort((a, b) => b.pontos - a.pontos);
+      // Desempate: pontos → acertos exatos → acertos de resultado → nome.
+      const ranking = Array.from(participantesPorUid.values()).sort((a, b) =>
+        b.pontos - a.pontos ||
+        b.acertosExatos - a.acertosExatos ||
+        b.acertosResultado - a.acertosResultado ||
+        a.nome.localeCompare(b.nome, "pt-BR")
+      );
+
+      // Quem empata em tudo divide a mesma posição (ex.: 1º, 1º, 3º).
+      ranking.forEach((r, i) => {
+        const ant = ranking[i - 1];
+        const empatado = ant &&
+          ant.pontos === r.pontos &&
+          ant.acertosExatos === r.acertosExatos &&
+          ant.acertosResultado === r.acertosResultado;
+        r.posicao = empatado ? ant.posicao : i + 1;
+      });
 
       renderStats(participantesPorUid.size, jogosFinalizadosIds.length, ranking);
       renderRanking(ranking);
@@ -1371,10 +1431,14 @@
       document.getElementById("statParticipantes").textContent = totalParticipantes;
       document.getElementById("statJogosFinalizados").textContent = totalJogosFinalizados;
 
-      const lider = ranking[0];
-      if (lider) {
-        document.getElementById("statLiderNome").textContent = lider.nome;
-        document.getElementById("statLiderPontos").textContent = `${lider.pontos} pontos`;
+      const lideres = ranking.filter((r) => r.posicao === 1 && r.pontos > 0);
+      if (lideres.length > 0) {
+        let nomeLider;
+        if (lideres.length === 1) nomeLider = lideres[0].nome;
+        else if (lideres.length === 2) nomeLider = `${lideres[0].nome} e ${lideres[1].nome}`;
+        else nomeLider = `${lideres.length} empatados`;
+        document.getElementById("statLiderNome").textContent = nomeLider;
+        document.getElementById("statLiderPontos").textContent = `${lideres[0].pontos} pontos`;
       } else {
         document.getElementById("statLiderNome").textContent = "-";
         document.getElementById("statLiderPontos").textContent = "";
@@ -1390,12 +1454,14 @@
 
       const maxPontos = Math.max(1, ...ranking.map((r) => r.pontos));
 
-      ranking.forEach((r, index) => {
-        const posicao = index + 1;
+      ranking.forEach((r) => {
+        const posicao = r.posicao;
+        // Medalha só para quem já tem pontos (antes do 1º resultado todos empatam em 0).
+        const temMedalha = posicao <= 3 && r.pontos > 0;
         const tr = document.createElement("tr");
-        if (posicao <= 3) tr.classList.add(`posicao-${posicao}`);
+        if (temMedalha) tr.classList.add(`posicao-${posicao}`);
 
-        const posicaoTexto = posicao <= 3 ? MEDALHAS[posicao - 1] : posicao;
+        const posicaoTexto = temMedalha ? MEDALHAS[posicao - 1] : `${posicao}º`;
         const larguraBarra = Math.round((r.pontos / maxPontos) * 100);
 
         tr.innerHTML = `
