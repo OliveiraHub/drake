@@ -287,6 +287,16 @@
     transition: background 0.15s ease;
   }
   .jogo-card:last-child { border-bottom: none; }
+  .rodada-titulo {
+    padding: 8px 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border-soft);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
   .jogo-card.fechado { cursor: pointer; }
   .jogo-card.fechado:hover { background: var(--surface); }
 
@@ -1237,7 +1247,19 @@
       listaJogosDia.innerHTML = "";
       diaEmptyMsg.style.display = jogosDoDia.length === 0 ? "block" : "none";
       diaEmptyMsg.textContent = "Nenhum jogo cadastrado nesse dia.";
-      cards.forEach((card) => listaJogosDia.appendChild(card));
+      // Cabeçalho "Rodada N" antes do primeiro jogo de cada rodada do dia.
+      let rodadaAnterior = null;
+      cards.forEach((card, i) => {
+        const rodada = jogosDoDia[i].data.rodada || null;
+        if (rodada && rodada !== rodadaAnterior) {
+          const titulo = document.createElement("div");
+          titulo.className = "rodada-titulo";
+          titulo.textContent = `Rodada ${rodada}`;
+          listaJogosDia.appendChild(titulo);
+        }
+        rodadaAnterior = rodada;
+        listaJogosDia.appendChild(card);
+      });
     }
 
     async function criarJogoCard(jogoDoc) {
@@ -1419,6 +1441,8 @@
 
     async function abrirModalPalpites(gameId, data) {
       modalConfronto.textContent = `${data.timeCasa} × ${data.timeFora}`;
+      document.querySelector(".modal-titulo").textContent =
+        data.rodada ? `Rodada ${data.rodada} · Palpites do jogo` : "Palpites do jogo";
       modalResultado.textContent = data.finalizado
         ? `${data.placarCasa} – ${data.placarFora}`
         : "Aguardando resultado";

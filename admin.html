@@ -520,6 +520,7 @@
           <p style="margin:0 0 10px; font-size:14px; color:var(--text-muted);">
             Importar jogos via planilha (.xlsx ou .xls): a primeira linha deve ter os cabeçalhos
             <strong>Casa</strong>, <strong>Visitante</strong>, <strong>Data</strong> (dd/mm/aaaa) e <strong>Hora</strong> (hh:mm).
+            Opcional: <strong>Rodada</strong> (número).
           </p>
           <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
             <input type="file" id="importJogosInput" accept=".xlsx,.xls">
@@ -542,6 +543,10 @@
           <div class="field">
             <label for="jogoDataHora">Data e hora</label>
             <input type="datetime-local" id="jogoDataHora" required>
+          </div>
+          <div class="field">
+            <label for="jogoRodada">Rodada (opcional)</label>
+            <input type="number" id="jogoRodada" min="1" max="99" step="1">
           </div>
           <button type="submit">Adicionar jogo</button>
         </form>
@@ -589,7 +594,7 @@
                 <thead>
                   <tr>
                     <th></th>
-                    <th>Casa</th><th>Visitante</th><th>Data/Hora</th><th>Placar</th><th></th>
+                    <th>Rodada</th><th>Casa</th><th>Visitante</th><th>Data/Hora</th><th>Placar</th><th></th>
                   </tr>
                 </thead>
                 <tbody id="listaJogosProximos"></tbody>
@@ -607,7 +612,7 @@
                 <thead>
                   <tr>
                     <th></th>
-                    <th>Casa</th><th>Visitante</th><th>Data/Hora</th><th>Placar</th><th></th>
+                    <th>Rodada</th><th>Casa</th><th>Visitante</th><th>Data/Hora</th><th>Placar</th><th></th>
                   </tr>
                 </thead>
                 <tbody id="listaJogosAguardando"></tbody>
@@ -625,7 +630,7 @@
                 <thead>
                   <tr>
                     <th></th>
-                    <th>Casa</th><th>Visitante</th><th>Data/Hora</th><th>Placar</th><th></th>
+                    <th>Rodada</th><th>Casa</th><th>Visitante</th><th>Data/Hora</th><th>Placar</th><th></th>
                   </tr>
                 </thead>
                 <tbody id="listaJogosFinalizados"></tbody>
@@ -1195,8 +1200,19 @@
       return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
     }
 
-    async function salvarJogo(docId, { timeCasa, timeFora, dataHora, placarCasa, placarFora }) {
-      const updateData = { timeCasa, timeFora, dataHora };
+    // Rodada: número de 1 a 99. Aceita "3" ou "Rodada 3". Vazio → null.
+    // Retorna undefined se o valor estiver preenchido mas for inválido.
+    function lerRodada(valor) {
+      const v = String(valor ?? "").trim();
+      if (v === "") return null;
+      const m = v.match(/^(?:rodada\s*)?(\d{1,2})$/i);
+      if (!m) return undefined;
+      const n = parseInt(m[1], 10);
+      return n >= 1 ? n : undefined;
+    }
+
+    async function salvarJogo(docId, { timeCasa, timeFora, dataHora, rodada, placarCasa, placarFora }) {
+      const updateData = { timeCasa, timeFora, dataHora, rodada };
       const temPlacar = placarCasa !== null && placarFora !== null;
       if (temPlacar) {
         updateData.placarCasa = placarCasa;
@@ -1232,6 +1248,7 @@
       if (!editing) {
         tr.innerHTML = `
           <td><input type="checkbox" class="jogo-checkbox" data-id="${docId}"></td>
+          <td>${data.rodada ? escapeHtml(data.rodada) : "-"}</td>
           <td>${escapeHtml(data.timeCasa)}</td>
           <td>${escapeHtml(data.timeFora)}</td>
           <td>${formatDataHora(data.dataHora)}</td>
@@ -1275,6 +1292,7 @@
 
       tr.innerHTML = `
         <td></td>
+        <td><input type="number" min="1" max="99" step="1" class="placar-input" data-campo="rodada" value="${data.rodada ? escapeHtml(data.rodada) : ""}"></td>
         <td><input type="text" class="edit-input" data-campo="timeCasa" value="${escapeHtml(data.timeCasa)}"></td>
         <td><input type="text" class="edit-input" data-campo="timeFora" value="${escapeHtml(data.timeFora)}"></td>
         <td><input type="datetime-local" class="edit-input" data-campo="dataHora" value="${toDatetimeLocalValue(data.dataHora)}"></td>
@@ -1292,6 +1310,7 @@
       const inputCasa = tr.querySelector('[data-campo="timeCasa"]');
       const inputFora = tr.querySelector('[data-campo="timeFora"]');
       const inputDataHora = tr.querySelector('[data-campo="dataHora"]');
+      const inputRodada = tr.querySelector('[data-campo="rodada"]');
       const inputPlacarCasa = tr.querySelector('[data-placar-casa]');
       const inputPlacarFora = tr.querySelector('[data-placar-fora]');
       const saveBtn = tr.querySelector(".save-edit-btn");
@@ -1314,6 +1333,12 @@
         const dataHoraDate = new Date(dataHoraValor);
         if (isNaN(dataHoraDate.getTime())) {
           showGlobalMessage("Data/hora inválida.", "error");
+          return;
+        }
+
+        const rodada = lerRodada(inputRodada.value);
+        if (rodada === undefined) {
+          showGlobalMessage("Rodada inválida: use um número de 1 a 99 ou deixe em branco.", "error");
           return;
         }
 
@@ -1344,6 +1369,7 @@
             timeCasa,
             timeFora,
             dataHora: Timestamp.fromDate(dataHoraDate),
+            rodada,
             placarCasa,
             placarFora
           });
@@ -1633,10 +1659,14 @@
           return;
         }
 
+        // Rodada é opcional; valor inválido na planilha é simplesmente ignorado.
+        const rodada = lerRodada(chaves["rodada"]) ?? null;
+
         jogos.push({
           timeCasa,
           timeFora,
           dataHora: Timestamp.fromDate(dataHora),
+          rodada,
           placarCasa: null,
           placarFora: null,
           finalizado: false
@@ -1684,8 +1714,13 @@
       const timeCasa = document.getElementById("jogoTimeCasa").value.trim();
       const timeFora = document.getElementById("jogoTimeFora").value.trim();
       const dataHora = document.getElementById("jogoDataHora").value;
+      const rodada = lerRodada(document.getElementById("jogoRodada").value);
 
       if (!timeCasa || !timeFora || !dataHora) return;
+      if (rodada === undefined) {
+        showGlobalMessage("Rodada inválida: use um número de 1 a 99 ou deixe em branco.", "error");
+        return;
+      }
 
       const dataHoraDate = new Date(dataHora);
       if (isNaN(dataHoraDate.getTime())) {
@@ -1698,6 +1733,7 @@
           timeCasa,
           timeFora,
           dataHora: Timestamp.fromDate(dataHoraDate),
+          rodada,
           placarCasa: null,
           placarFora: null,
           finalizado: false
