@@ -975,7 +975,8 @@
   .perfil-foto-acoes { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
   .perfil-campo { display: flex; flex-direction: column; gap: 4px; }
   .perfil-campo label { font-size: 13px; color: var(--text-muted); }
-  .perfil-campo input {
+  .perfil-campo input,
+  .perfil-campo select {
     padding: 9px 11px;
     border: 1px solid var(--border);
     border-radius: 8px;
@@ -1249,8 +1250,7 @@
         </div>
         <div class="perfil-campo">
           <label for="perfilTime">Time do coração</label>
-          <input type="text" id="perfilTime" maxlength="30" list="listaTimesPerfil" placeholder="Ex.: Palmeiras">
-          <datalist id="listaTimesPerfil"></datalist>
+          <select id="perfilTime"></select>
         </div>
         <button type="submit" class="perfil-salvar" id="perfilSalvarBtn">Salvar perfil</button>
       </form>
@@ -1382,6 +1382,17 @@
       if (isNaN(dt.getTime())) return "-";
       return dt.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
     }
+
+    // ---------- Times que podem ser escolhidos como "time do coração" ----------
+    // Para incluir ou tirar um time, edite esta lista. Escreva o nome do mesmo
+    // jeito do escudo: "Botafogo-SP" usa escudos/botafogo-sp.png.
+    const TIMES_DO_CORACAO = [
+      "Athletico", "Atlético-MG", "Bahia", "Botafogo", "Botafogo-SP", "Bragantino",
+      "Capivariano", "Corinthians", "Cruzeiro", "Ferroviária", "Flamengo", "Fluminense",
+      "Fortaleza", "Grêmio", "Guarani", "Juventude", "Juventus", "Mirassol",
+      "Noroeste", "Novorizontino", "Palmeiras", "Portuguesa", "Primavera", "Santos",
+      "São Bernardo", "São Paulo", "Sport", "Vasco", "Vila Nova", "Vitória"
+    ];
 
     // ---------- Escudos ----------
     // O escudo de cada time é a imagem escudos/<nome-do-time>.png no GitHub.
@@ -1754,10 +1765,16 @@
       const pf = perfis.get(currentUser.uid) || {};
       perfilFotoEdicao = pf.foto || "";
       document.getElementById("perfilApelido").value = pf.apelido || "";
-      document.getElementById("perfilTime").value = pf.time || "";
+
       document.getElementById("perfilNomeOriginal").textContent = `Seu nome no cadastro: ${nomeOriginal(currentUser.uid)}`;
-      document.getElementById("listaTimesPerfil").innerHTML =
-        nomesDosTimes().map((t) => `<option value="${escapeHtml(t)}">`).join("");
+      // Lista fechada: só dá para escolher. Se a pessoa já tinha um time digitado
+      // antes que não está na lista, ele continua aparecendo até ela trocar.
+      const opcoesTimes = [...TIMES_DO_CORACAO].sort((a, b) => a.localeCompare(b, "pt-BR"));
+      if (pf.time && !opcoesTimes.includes(pf.time)) opcoesTimes.unshift(pf.time);
+      const selectTime = document.getElementById("perfilTime");
+      selectTime.innerHTML = `<option value="">Nenhum</option>` +
+        opcoesTimes.map((t) => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("");
+      selectTime.value = pf.time || "";
       renderPreviewFoto();
       perfilOverlay.classList.add("active");
     });
