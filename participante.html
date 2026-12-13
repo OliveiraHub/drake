@@ -970,6 +970,13 @@
   }
   .nome-btn .escudo { width: 18px; height: 18px; font-size: 7px; }
   .nome-com-avatar { display: inline-flex; align-items: center; gap: 8px; }
+  .nome-bloco { display: inline-flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+  .nome-cadastro {
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--text-muted);
+  }
+  .nome-btn:hover .nome-cadastro { text-decoration: none; }
   .perfil-form { display: flex; flex-direction: column; gap: 14px; }
   .perfil-foto-linha { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
   .perfil-foto-acoes { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
@@ -1702,6 +1709,18 @@
       }
       const iniciais = String(nome || "?").trim().split(/\s+/).slice(0, 2).map((p) => p[0] || "").join("").toUpperCase() || "?";
       return `<span class="avatar ${classeExtra}" style="background:${corTime(nome)}" aria-hidden="true">${escapeHtml(iniciais)}</span>`;
+    }
+
+    // Apelido em destaque e, embaixo em letra menor, o nome cadastrado pelo admin
+    // (só quando a pessoa escolheu um apelido diferente do nome).
+    function nomeComCadastroHtml(uid, nomeMostrado) {
+      const cadastro = nomeOriginal(uid);
+      const apelido = perfis.get(uid)?.apelido;
+      const mostrarCadastro = apelido && cadastro !== "Participante" &&
+        cadastro.trim().toLowerCase() !== String(nomeMostrado).trim().toLowerCase();
+      return `<span class="nome-bloco"><span>${escapeHtml(nomeMostrado)}</span>` +
+        (mostrarCadastro ? `<small class="nome-cadastro">${escapeHtml(cadastro)}</small>` : "") +
+        `</span>`;
     }
 
     function timeCoracaoHtml(uid) {
@@ -2595,7 +2614,7 @@
 
         tr.innerHTML = `
           <td class="posicao-cel">${posicaoTexto}</td>
-          <td class="nome-participante"><button type="button" class="nome-btn">${avatarHtml(r.uid, r.nome)}<span>${escapeHtml(r.nome)}</span>${timeCoracaoHtml(r.uid)}</button></td>
+          <td class="nome-participante"><button type="button" class="nome-btn">${avatarHtml(r.uid, r.nome)}${nomeComCadastroHtml(r.uid, r.nome)}${timeCoracaoHtml(r.uid)}</button></td>
           <td class="pontos-col">
             <div class="pontos-valor">${r.pontos} pts${bonusTexto}</div>
             <div class="barra-bg"><div class="barra-fill" style="width:${larguraBarra}%"></div></div>
@@ -2641,7 +2660,7 @@
       const geral = calcularRanking("geral").find((r) => r.uid === uid);
       const nomeHist = usuarios.get(uid)?.nome || "Participante";
       document.getElementById("historicoNome").innerHTML =
-        `<span class="nome-com-avatar">${avatarHtml(uid, nomeHist)}${escapeHtml(nomeHist)}${timeCoracaoHtml(uid)}</span>`;
+        `<span class="nome-com-avatar">${avatarHtml(uid, nomeHist)}${nomeComCadastroHtml(uid, nomeHist)}${timeCoracaoHtml(uid)}</span>`;
       document.getElementById("historicoTotal").textContent = geral ? `${geral.pontos} pts` : "";
 
       const finalizados = allJogos
