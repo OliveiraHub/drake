@@ -422,6 +422,46 @@
     background: var(--card);
   }
   .placar-input:disabled { opacity: 0.6; cursor: not-allowed; }
+  .jogo-card.salvo .placar-input { border-color: var(--success); }
+
+  /* Situação do palpite: salvo / salvando / falta um placar */
+  .palpite-estado {
+    width: 46px;
+    flex-shrink: 0;
+    margin-left: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.1;
+    text-align: center;
+    color: var(--text-muted);
+  }
+  .palpite-estado .icone {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 800;
+  }
+  .palpite-estado.salvo { color: var(--success); }
+  .palpite-estado.salvo .icone { background: var(--success); color: #fff; }
+  .palpite-estado.salvando .icone {
+    border: 2px solid var(--border);
+    border-top-color: var(--primary);
+    animation: girar 0.8s linear infinite;
+  }
+  .palpite-estado.incompleto, .palpite-estado.apagado { color: var(--warning); }
+  .palpite-estado.incompleto .icone, .palpite-estado.apagado .icone { background: var(--warning); color: #fff; }
+  .palpite-estado.erro { color: var(--danger); }
+  .palpite-estado.erro .icone { background: var(--danger); color: #fff; }
+  @keyframes girar { to { transform: rotate(360deg); } }
 
   .empty-msg {
     color: var(--text-muted);
@@ -1999,6 +2039,38 @@
       });
     }
 
+    // ===== Pulo automático entre os quadros de placar =====
+    // Placar quase sempre tem 1 dígito: ao digitar, o cursor vai para o próximo
+    // quadro (casa → visitante → casa do jogo seguinte). Só pula se o quadro
+    // estava vazio ao ser tocado ou se o cursor chegou nele pelo próprio pulo.
+    // Assim, para fazer 10 x 2, basta tocar de volta no "1" e digitar o "0".
+    function aoFocarPlacar(e) {
+      const input = e.target;
+      const chegouPorPulo = input.dataset.porPulo === "1";
+      delete input.dataset.porPulo;
+      input.dataset.pula = chegouPorPulo || input.value === "" ? "1" : "0";
+      input.dataset.substituir = chegouPorPulo && input.value !== "" ? "1" : "0";
+    }
+
+    function pularAoDigitar(input) {
+      // Chegou por pulo num quadro já preenchido: o número digitado substitui o antigo.
+      if (input.dataset.substituir === "1") {
+        input.dataset.substituir = "0";
+        if (input.value.length > 1) input.value = input.value.slice(-1);
+      }
+      if (input.value.length > 2) input.value = input.value.slice(0, 2); // placar vai até 99
+      // Apagou o quadro: volta a pular quando digitar de novo.
+      if (input.value === "") { input.dataset.pula = "1"; return; }
+      if (input.dataset.pula !== "1" || !/^\d$/.test(input.value)) return;
+      input.dataset.pula = "0";
+      const quadros = [...listaJogosDia.querySelectorAll(".placar-input:not(:disabled)")];
+      const proximo = quadros[quadros.indexOf(input) + 1];
+      if (!proximo) return;
+      proximo.dataset.porPulo = "1";
+      proximo.focus();
+      try { proximo.select(); } catch (_) { /* alguns navegadores não deixam selecionar campo numérico */ }
+    }
+
     async function criarJogoCard(jogoDoc) {
       const data = jogoDoc.data;
       const gameId = jogoDoc.id;
@@ -2038,10 +2110,39 @@
               ${inputPlacar("data-fora", meuPalpite?.placarFora)}
             </div>
           </div>
+          <div class="palpite-estado" aria-live="polite"><span class="icone"></span><span class="texto"></span></div>
         `;
 
         const inputCasa = card.querySelector("[data-casa]");
         const inputFora = card.querySelector("[data-fora]");
+        const estadoEl = card.querySelector(".palpite-estado");
+
+        // Mostra ao lado do jogo se o palpite está gravado.
+        function mostrarEstado(estado) {
+          const textos = {
+            salvo: ["✓", "Salvo", "Palpite gravado"],
+            salvando: ["", "Salvando", "Gravando o palpite…"],
+            incompleto: ["!", "Falta 1 placar", "Preencha os dois placares para gravar"],
+            erro: ["!", "Não salvou", "O palpite não foi gravado. Tente de novo."],
+            apagado: ["!", "Preencha", "Seu palpite anterior continua gravado até você digitar um novo placar completo"],
+            vazio: ["", "", ""]
+          };
+          const [icone, texto, dica] = textos[estado] || textos.vazio;
+          estadoEl.className = "palpite-estado " + estado;
+          estadoEl.querySelector(".icone").textContent = icone;
+          estadoEl.querySelector(".texto").textContent = texto;
+          estadoEl.title = dica;
+          card.classList.toggle("salvo", estado === "salvo");
+        }
+
+        // Estado conforme o que está digitado agora × o que está gravado.
+        function atualizarEstadoDigitado() {
+          const c = inputCasa.value.trim(), f = inputFora.value.trim();
+          if (c === "" && f === "") mostrarEstado(ultimoSalvo ? "apagado" : "vazio");
+          else if (c === "" || f === "") mostrarEstado("incompleto");
+          else if (`${lerPlacar(inputCasa)}x${lerPlacar(inputFora)}` === ultimoSalvo) mostrarEstado("salvo");
+          else mostrarEstado("salvando");
+        }
         let salvando = false;
         let salvarDeNovo = false; // o placar mudou enquanto um salvamento estava em andamento
         let timerDigitacao = null;
@@ -2065,23 +2166,31 @@
           }
 
           // Só salva quando os dois campos estiverem preenchidos.
-          if (inputCasa.value.trim() === "" || inputFora.value.trim() === "") return;
+          if (inputCasa.value.trim() === "" || inputFora.value.trim() === "") {
+            atualizarEstadoDigitado();
+            return;
+          }
 
           const placarCasa = lerPlacar(inputCasa);
           const placarFora = lerPlacar(inputFora);
           if (placarCasa === null || placarFora === null) {
             showGlobalMessage("O placar deve ser um número inteiro de 0 a 99.", "error");
+            mostrarEstado("erro");
             return;
           }
 
           const chave = `${placarCasa}x${placarFora}`;
-          if (chave === ultimoSalvo) return;
+          if (chave === ultimoSalvo) {
+            mostrarEstado("salvo");
+            return;
+          }
 
           if (salvando) {
             salvarDeNovo = true;
             return;
           }
           salvando = true;
+          mostrarEstado("salvando");
           try {
             const palpiteId = `${currentUser.uid}_${gameId}`;
             await setDoc(doc(db, "palpites", palpiteId), {
@@ -2092,6 +2201,7 @@
             });
             ultimoSalvo = chave;
             meusPalpites.set(gameId, { placarCasa, placarFora });
+            atualizarEstadoDigitado(); // "Salvo", ou "Salvando" se já mudaram de novo
             card.classList.remove("pendente");
             const statusEl = card.querySelector(".jogo-status");
             statusEl.textContent = "Aberto";
@@ -2105,6 +2215,7 @@
               renderDiaAtual();
             } else {
               showGlobalMessage("Erro ao salvar palpite: " + err.message, "error");
+              mostrarEstado("erro");
             }
           } finally {
             salvando = false;
@@ -2123,9 +2234,15 @@
         }
 
         [inputCasa, inputFora].forEach((input) => {
-          input.addEventListener("input", agendarSalvamento);
+          input.addEventListener("input", () => {
+            pularAoDigitar(input);
+            atualizarEstadoDigitado();
+            agendarSalvamento();
+          });
           input.addEventListener("change", salvarPalpiteAutomatico);
+          input.addEventListener("focus", aoFocarPlacar);
         });
+        if (ultimoSalvo) mostrarEstado("salvo");
       } else {
         const jaComecou = getDataHoraMs(data.dataHora) <= Date.now();
         let statusTexto;
