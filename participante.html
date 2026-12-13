@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bolão Boteco do Francis 27 · Participante</title>
 <link rel="icon" type="image/png" href="logo-256.png">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#374df5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bolão Francis">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -327,6 +333,16 @@
     line-height: 1.1;
   }
   .jogo-status.aberto { color: var(--primary); font-weight: 700; }
+  .jogo-status.pendente { color: var(--warning); font-weight: 800; }
+  .jogo-prazo {
+    margin-top: 2px;
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .jogo-prazo::before { content: "⏱ "; }
+  .jogo-prazo.urgente { color: var(--danger); font-weight: 700; }
+  .jogo-card.pendente { box-shadow: inset 3px 0 0 var(--warning); }
 
   .jogo-times {
     flex: 1;
@@ -635,6 +651,244 @@
     -webkit-overflow-scrolling: touch;
   }
 
+  /* ---------- Abas: contador de pendências ---------- */
+  .tab-badge {
+    display: inline-block;
+    min-width: 18px;
+    padding: 1px 6px;
+    margin-left: 4px;
+    border-radius: 999px;
+    background: var(--warning);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 16px;
+    text-align: center;
+    vertical-align: 2px;
+  }
+  .tab-badge[hidden] { display: none; }
+
+  /* ---------- Aviso de palpites pendentes ---------- */
+  .aviso-pendentes {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px 16px;
+    margin-bottom: 20px;
+    border-radius: 12px;
+    background: var(--warning-soft);
+    border: 1px solid rgba(245, 166, 35, 0.35);
+    color: var(--text-strong);
+    font-size: 15px;
+  }
+  .aviso-pendentes[hidden] { display: none; }
+  .aviso-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+  .aviso-btn {
+    padding: 7px 14px;
+    border: none;
+    border-radius: 8px;
+    background: var(--primary);
+    color: var(--on-primary);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .aviso-btn:hover { background: var(--primary-hover); }
+  .aviso-btn.secundario {
+    background: var(--card);
+    color: var(--primary);
+    border: 1px solid var(--primary);
+  }
+  .aviso-btn[hidden] { display: none; }
+
+  /* ---------- Ranking: cabeçalho, filtro e WhatsApp ---------- */
+  .ranking-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+  .ranking-card-header h2 { margin: 0 !important; }
+  .ranking-controles { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ranking-controles select {
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--card);
+    color: var(--text-strong);
+    font-family: inherit;
+    font-size: 14px;
+  }
+  .whatsapp-btn {
+    padding: 7px 14px;
+    border: none;
+    border-radius: 8px;
+    background: #1fa855;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .whatsapp-btn:hover { background: #178a45; }
+  .ranking-dica {
+    margin: 0 0 12px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .nome-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    text-align: left;
+  }
+  .nome-btn:hover { color: var(--primary); text-decoration: underline; }
+  .pontos-bonus {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+    margin-left: 4px;
+  }
+
+  /* ---------- Histórico ---------- */
+  .historico-placar { color: var(--text-muted); font-size: 13px; }
+  #historicoBonus h3 {
+    margin: 20px 0 8px;
+    font-size: 15px;
+    color: var(--text-strong);
+  }
+
+  /* ---------- Bônus ---------- */
+  .texto-intro {
+    margin: 0 0 18px;
+    color: var(--text-muted);
+    font-size: 15px;
+  }
+  .bonus-card {
+    background: var(--card);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    padding: 16px 18px;
+    margin-bottom: 12px;
+  }
+  .bonus-card.pendente { box-shadow: var(--shadow), inset 3px 0 0 var(--warning); }
+  .bonus-topo {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .bonus-texto {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-strong);
+  }
+  .bonus-pontos {
+    flex-shrink: 0;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-weight: 800;
+    font-size: 14px;
+  }
+  .bonus-prazo {
+    margin: 4px 0 12px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .bonus-form { display: flex; gap: 8px; flex-wrap: wrap; }
+  .bonus-form select,
+  .bonus-form input {
+    flex: 1;
+    min-width: 180px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--card);
+    color: var(--text-strong);
+    font-family: inherit;
+    font-size: 15px;
+  }
+  .bonus-form button {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 8px;
+    background: var(--primary);
+    color: var(--on-primary);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .bonus-form button:disabled { opacity: 0.6; cursor: not-allowed; }
+  .bonus-status {
+    margin-top: 8px;
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+  .bonus-status strong { color: var(--text-strong); }
+  .bonus-acertou { color: var(--success); font-weight: 700; }
+  .bonus-errou { color: var(--danger); font-weight: 700; }
+  .link-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    margin-top: 10px;
+    color: var(--primary);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .link-btn:hover { text-decoration: underline; }
+  .bonus-todas {
+    margin-top: 10px;
+    font-size: 14px;
+  }
+  .bonus-todas ul { margin: 0; padding-left: 18px; }
+  .bonus-todas li { margin: 3px 0; }
+
+  /* ---------- Regras ---------- */
+  .regras-card {
+    background: var(--card);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    padding: 24px;
+    font-size: 16px;
+    line-height: 1.45;
+  }
+  .regras-card h2 { margin: 0 0 8px; font-size: 22px; color: var(--text-strong); }
+  .regras-card h3 { margin: 22px 0 8px; font-size: 18px; color: var(--text-strong); }
+  .regras-card ul { margin: 0; padding-left: 20px; }
+  .regras-card li { margin: 5px 0; }
+  table.regras-tabela {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+  }
+  table.regras-tabela th,
+  table.regras-tabela td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  table.regras-tabela th {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
   /* ---------- Mobile ---------- */
   @media (max-width: 640px) {
     header {
@@ -681,6 +935,9 @@
     .stat-card .stat-value { font-size: 26px; }
 
     .ranking-card { padding: 16px; }
+    .regras-card { padding: 16px; font-size: 15px; }
+    .bonus-card { padding: 14px; }
+    .whatsapp-btn { flex: 1; }
     table { font-size: 13px; }
     table th, table td { padding: 8px; }
     .nome-participante { font-size: 16px; }
@@ -721,12 +978,22 @@
     <div id="globalMessage"></div>
 
     <div class="tabs">
-      <button class="tab-btn active" data-tab="palpites">Palpites</button>
+      <button class="tab-btn active" data-tab="palpites">Palpites <span class="tab-badge" id="badgePalpites" hidden></span></button>
       <button class="tab-btn" data-tab="ranking">Ranking</button>
+      <button class="tab-btn" data-tab="bonus">Bônus <span class="tab-badge" id="badgeBonus" hidden></span></button>
+      <button class="tab-btn" data-tab="regras">Regras</button>
     </div>
 
     <!-- PALPITES -->
     <div class="tab-panel active" id="panel-palpites">
+      <div class="aviso-pendentes" id="avisoPendentes" hidden>
+        <div class="aviso-texto" id="avisoPendentesTexto"></div>
+        <div class="aviso-acoes">
+          <button type="button" class="aviso-btn" id="irProximoPendenteBtn">Ver jogo</button>
+          <button type="button" class="aviso-btn secundario" id="irBonusBtn" hidden>Responder bônus</button>
+        </div>
+      </div>
+
       <div class="rodada-nav">
         <button type="button" class="rodada-arrow" id="prevDiaBtn">&lt;</button>
         <div class="seletor-data-wrapper" id="seletorDataWrapper">
@@ -769,7 +1036,16 @@
       </div>
 
       <div class="ranking-card">
-        <h2>Classificação geral</h2>
+        <div class="ranking-card-header">
+          <h2 id="rankingTitulo">Classificação geral</h2>
+          <div class="ranking-controles">
+            <select id="rankingFiltro" aria-label="Escolher classificação">
+              <option value="geral">Geral</option>
+            </select>
+            <button type="button" class="whatsapp-btn" id="whatsappBtn">Compartilhar no WhatsApp</button>
+          </div>
+        </div>
+        <p class="ranking-dica">Toque no nome de um participante para ver o histórico de palpites.</p>
         <div class="table-scroll">
           <table class="ranking-table">
             <thead>
@@ -787,7 +1063,75 @@
         <div class="empty-msg" id="rankingEmptyMsg" style="display:none;">Nenhum participante cadastrado ainda.</div>
       </div>
     </div>
+
+    <!-- BÔNUS -->
+    <div class="tab-panel" id="panel-bonus">
+      <p class="texto-intro">
+        Perguntas extras sobre o campeonato, respondidas antes do prazo de cada uma.
+        Acertou, ganha os pontos indicados no total do ranking geral.
+        As respostas dos outros participantes aparecem depois que o prazo termina.
+      </p>
+      <div id="listaBonus"></div>
+      <div class="empty-msg" id="bonusEmptyMsg" style="display:none;">Nenhuma pergunta bônus cadastrada ainda.</div>
+    </div>
+
+    <!-- REGRAS -->
+    <div class="tab-panel" id="panel-regras">
+      <div class="regras-card">
+        <h2>Como funciona</h2>
+
+        <h3>Palpites</h3>
+        <ul>
+          <li>Na aba <strong>Palpites</strong>, digite o placar que você acha que cada jogo vai terminar. O palpite é <strong>salvo automaticamente</strong>.</li>
+          <li>Você pode mudar o palpite quantas vezes quiser até <strong>1 hora antes do início do jogo</strong>. Depois disso, ele fica travado.</li>
+          <li>Jogos marcados como <strong>Palpitar</strong> ainda estão sem o seu palpite. O relógio embaixo mostra quanto tempo falta para fechar.</li>
+          <li>Os palpites dos outros participantes só aparecem depois que o prazo do jogo termina. Toque num jogo encerrado para ver todos.</li>
+        </ul>
+
+        <h3>Pontuação</h3>
+        <table class="regras-tabela">
+          <thead><tr><th>Situação</th><th>Pontos</th><th>Exemplo (jogo terminou 2 x 1)</th></tr></thead>
+          <tbody>
+            <tr><td>Acertou o placar exato</td><td><strong>3</strong></td><td>palpite 2 x 1</td></tr>
+            <tr><td>Acertou só o vencedor ou o empate</td><td><strong>1</strong></td><td>palpite 3 x 0 ou 1 x 0</td></tr>
+            <tr><td>Errou</td><td><strong>0</strong></td><td>palpite 1 x 1 ou 0 x 2</td></tr>
+          </tbody>
+        </table>
+
+        <h3>Classificação</h3>
+        <ul>
+          <li>O <strong>ranking geral</strong> soma os pontos de todos os jogos encerrados e das perguntas bônus.</li>
+          <li>O <strong>ranking da rodada</strong> soma só os jogos daquela rodada (sem bônus).</li>
+          <li><strong>Desempate:</strong> 1º mais acertos de placar exato; 2º mais acertos de resultado. Se ainda assim empatar, os participantes dividem a mesma posição.</li>
+        </ul>
+
+        <h3>Bônus</h3>
+        <div id="regrasBonus"><p class="texto-intro">Nenhuma pergunta bônus cadastrada ainda.</p></div>
+      </div>
+    </div>
   </main>
+
+  <div class="modal-overlay" id="historicoModalOverlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-titulo-bloco">
+          <div class="modal-titulo">Histórico de palpites</div>
+          <div class="modal-confronto" id="historicoNome"></div>
+        </div>
+        <div class="modal-resultado" id="historicoTotal"></div>
+        <button type="button" class="modal-close" id="historicoCloseBtn">&times;</button>
+      </div>
+      <div class="table-scroll">
+        <table class="modal-table">
+          <thead>
+            <tr><th>Data</th><th>Jogo</th><th>Palpite</th><th>Pts</th></tr>
+          </thead>
+          <tbody id="historicoTableBody"></tbody>
+        </table>
+      </div>
+      <div id="historicoBonus"></div>
+    </div>
+  </div>
 
   <div class="modal-overlay" id="palpitesModalOverlay">
     <div class="modal-box">
@@ -876,6 +1220,17 @@
       return dt.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
     }
 
+    // "3d 4h", "5h 20m" ou "45 min"
+    function formatDuracao(ms) {
+      const totalMin = Math.max(0, Math.floor(ms / 60000));
+      const d = Math.floor(totalMin / 1440);
+      const h = Math.floor((totalMin % 1440) / 60);
+      const m = totalMin % 60;
+      if (d > 0) return `${d}d ${h}h`;
+      if (h > 0) return `${h}h ${String(m).padStart(2, "0")}m`;
+      return `${m} min`;
+    }
+
     function formatHora(value) {
       const dt = typeof value?.toDate === "function" ? value.toDate() : new Date(value);
       if (isNaN(dt.getTime())) return "-";
@@ -956,6 +1311,11 @@
     let currentDiaIndex = -1;
     let calendarioAnoMes = null; // { ano, mes } do mês exibido no calendário (mes é 0-based)
     let renderDiaToken = 0; // evita misturar cards de dias diferentes ao clicar rápido nas setas
+    let meusPalpites = new Map(); // gameId -> { placarCasa, placarFora } do usuário logado
+    let meusPalpitesCarregados = false;
+    let bonusPerguntas = []; // [{ id, texto, tipo, pontos, prazoMs }]
+    let minhasRespostas = new Map(); // perguntaId -> resposta do usuário logado
+    let bonusDisponivel = true; // false se as regras do Firestore ainda não liberam o bônus
 
     // ---------- Auth guard ----------
     onAuthStateChanged(auth, async (user) => {
@@ -986,11 +1346,16 @@
 
       try {
         participantesNomes = await loadParticipantesNomes();
+        await Promise.all([loadMeusPalpites(), loadBonus()]);
         await loadJogosEDias();
       } catch (err) {
         console.error(err);
         showGlobalMessage("Erro ao carregar os jogos: " + err.message, "error");
       }
+
+      renderBonus();
+      renderRegrasBonus();
+      atualizarPendentes();
 
       try {
         await carregarRanking();
@@ -1058,7 +1423,24 @@
     }
 
     // ---------- Palpites por jogo ----------
+    // Todos os palpites do usuário logado numa única consulta (em vez de um por jogo).
+    async function loadMeusPalpites() {
+      try {
+        const snap = await getDocs(query(collection(db, "palpites"), where("userId", "==", currentUser.uid)));
+        meusPalpites = new Map();
+        snap.forEach((d) => {
+          const p = d.data();
+          meusPalpites.set(p.gameId, { placarCasa: p.placarCasa, placarFora: p.placarFora });
+        });
+        meusPalpitesCarregados = true;
+      } catch (err) {
+        console.error(err);
+        meusPalpitesCarregados = false;
+      }
+    }
+
     async function getPalpite(gameId) {
+      if (meusPalpitesCarregados) return meusPalpites.get(gameId) || null;
       const palpiteId = `${currentUser.uid}_${gameId}`;
       try {
         const snap = await getDoc(doc(db, "palpites", palpiteId));
@@ -1279,10 +1661,17 @@
           `<input type="number" min="0" max="99" step="1" inputmode="numeric" class="placar-input" ${attr}
              aria-label="Gols" value="${valor === undefined || valor === null ? "" : escapeHtml(valor)}">`;
 
+        const pendente = !meuPalpite;
+        if (pendente) card.classList.add("pendente");
+        const fechaMs = getDataHoraMs(data.dataHora) - UMA_HORA_MS;
+        const resta = fechaMs - Date.now();
+
         card.innerHTML = `
           <div class="jogo-tempo">
             <span class="jogo-hora">${formatHora(data.dataHora)}</span>
-            <span class="jogo-status aberto">Aberto</span>
+            <span class="jogo-status ${pendente ? "pendente" : "aberto"}">${pendente ? "Palpitar" : "Aberto"}</span>
+            <span class="jogo-prazo ${resta < 3 * UMA_HORA_MS ? "urgente" : ""}" data-fecha="${fechaMs}"
+              title="Tempo que falta para fechar os palpites deste jogo">${formatDuracao(resta)}</span>
           </div>
           <div class="jogo-times">
             <div class="time-linha">
@@ -1349,6 +1738,12 @@
               placarFora
             });
             ultimoSalvo = chave;
+            meusPalpites.set(gameId, { placarCasa, placarFora });
+            card.classList.remove("pendente");
+            const statusEl = card.querySelector(".jogo-status");
+            statusEl.textContent = "Aberto";
+            statusEl.className = "jogo-status aberto";
+            atualizarPendentes();
             showGlobalMessage(`Palpite salvo: ${data.timeCasa} ${placarCasa} x ${placarFora} ${data.timeFora}.`, "success");
           } catch (err) {
             console.error(err);
@@ -1438,7 +1833,10 @@
       if (e.target === modalOverlay) fecharModal();
     });
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") fecharModal();
+      if (e.key === "Escape") {
+        fecharModal();
+        fecharHistorico();
+      }
     });
 
     async function abrirModalPalpites(gameId, data) {
@@ -1507,21 +1905,19 @@
         .join("");
     }
 
-    // ---------- Ranking (mesma lógica de ranking.html) ----------
-    async function carregarRanking() {
-      const usersRef = collection(db, "users");
-      const participantesSnap = await getDocs(usersRef);
+    // ---------- Ranking ----------
+    // Os dados são carregados uma vez e reaproveitados pelo ranking geral, pelo
+    // ranking da rodada, pelo histórico de cada participante e pelo WhatsApp.
+    let dadosRanking = null; // { usuarios: Map uid->{nome}, palpites: [], respostasBonus: [] }
+    let rankingExibido = [];
+    const rankingFiltro = document.getElementById("rankingFiltro");
 
-      const participantesPorUid = new Map();
+    async function carregarRanking() {
+      const participantesSnap = await getDocs(collection(db, "users"));
+      const usuarios = new Map();
       participantesSnap.forEach((docSnap) => {
         const data = docSnap.data();
-        participantesPorUid.set(docSnap.id, {
-          nome: data.nome || data.email || "Participante",
-          email: data.email || "",
-          pontos: 0,
-          acertosExatos: 0,
-          acertosResultado: 0
-        });
+        usuarios.set(docSnap.id, { nome: data.nome || data.email || "Participante" });
       });
 
       // As regras do Firestore não deixam o participante listar a coleção
@@ -1532,22 +1928,56 @@
       const palpitesSnaps = await Promise.all(
         jogosFinalizadosIds.map((gameId) => getTodosPalpites(gameId))
       );
+      const palpites = [];
+      palpitesSnaps.forEach((snap) => snap.forEach((d) => palpites.push(d.data())));
 
-      palpitesSnaps.forEach((palpitesSnap) => {
-        palpitesSnap.forEach((docSnap) => {
-          const palpite = docSnap.data();
-          const uid = palpite.userId;
-          if (!uid || !participantesPorUid.has(uid)) return;
+      // Bônus: só perguntas com prazo encerrado (antes disso as respostas são secretas).
+      const respostasSnaps = await Promise.all(
+        bonusPerguntas.filter(bonusFechado).map((p) =>
+          getRespostasBonus(p.id).catch((err) => { console.error(err); return null; })
+        )
+      );
+      const respostasBonus = [];
+      respostasSnaps.forEach((snap) => snap && snap.forEach((d) => respostasBonus.push(d.data())));
 
-          const stats = participantesPorUid.get(uid);
-          stats.pontos += Number(palpite.pontos) || 0;
-          if (palpite.acertoExato) stats.acertosExatos += 1;
-          if (palpite.acertoResultado) stats.acertosResultado += 1;
-        });
+      dadosRanking = { usuarios, palpites, respostasBonus };
+
+      preencherFiltroRanking();
+      renderStats(usuarios.size, jogosFinalizadosIds.length, calcularRanking("geral"));
+      renderRankingAtual();
+    }
+
+    // filtro: "geral" ou o número da rodada (como texto)
+    function calcularRanking(filtro) {
+      const { usuarios, palpites, respostasBonus } = dadosRanking;
+      const jogos = new Map(allJogos.map((j) => [j.id, j.data]));
+      const stats = new Map();
+      usuarios.forEach((u, uid) => {
+        stats.set(uid, { uid, nome: u.nome, pontos: 0, pontosBonus: 0, acertosExatos: 0, acertosResultado: 0 });
       });
 
+      palpites.forEach((p) => {
+        const s = stats.get(p.userId);
+        const jogo = jogos.get(p.gameId);
+        if (!s || !jogo || !jogo.finalizado) return;
+        if (filtro !== "geral" && String(jogo.rodada) !== filtro) return;
+        s.pontos += Number(p.pontos) || 0;
+        if (p.acertoExato) s.acertosExatos += 1;
+        if (p.acertoResultado) s.acertosResultado += 1;
+      });
+
+      if (filtro === "geral") {
+        respostasBonus.forEach((r) => {
+          const s = stats.get(r.userId);
+          if (!s) return;
+          const pts = Number(r.pontos) || 0;
+          s.pontos += pts;
+          s.pontosBonus += pts;
+        });
+      }
+
       // Desempate: pontos → acertos exatos → acertos de resultado → nome.
-      const ranking = Array.from(participantesPorUid.values()).sort((a, b) =>
+      const ranking = Array.from(stats.values()).sort((a, b) =>
         b.pontos - a.pontos ||
         b.acertosExatos - a.acertosExatos ||
         b.acertosResultado - a.acertosResultado ||
@@ -1563,10 +1993,33 @@
           ant.acertosResultado === r.acertosResultado;
         r.posicao = empatado ? ant.posicao : i + 1;
       });
-
-      renderStats(participantesPorUid.size, jogosFinalizadosIds.length, ranking);
-      renderRanking(ranking);
+      return ranking;
     }
+
+    function preencherFiltroRanking() {
+      const atual = rankingFiltro.value || "geral";
+      const rodadas = [...new Set(
+        allJogos.filter((j) => j.data.finalizado && j.data.rodada).map((j) => Number(j.data.rodada))
+      )].sort((a, b) => a - b);
+      rankingFiltro.innerHTML =
+        `<option value="geral">Geral</option>` +
+        rodadas.map((r) => `<option value="${r}">Rodada ${r}</option>`).join("");
+      rankingFiltro.value = [...rankingFiltro.options].some((o) => o.value === atual) ? atual : "geral";
+    }
+
+    function tituloRanking(filtro) {
+      return filtro === "geral" ? "Classificação geral" : `Rodada ${filtro}`;
+    }
+
+    function renderRankingAtual() {
+      if (!dadosRanking) return;
+      const filtro = rankingFiltro.value || "geral";
+      document.getElementById("rankingTitulo").textContent = tituloRanking(filtro);
+      rankingExibido = calcularRanking(filtro);
+      renderRanking(rankingExibido);
+    }
+
+    rankingFiltro.addEventListener("change", renderRankingAtual);
 
     function renderStats(totalParticipantes, totalJogosFinalizados, ranking) {
       document.getElementById("statParticipantes").textContent = totalParticipantes;
@@ -1592,6 +2045,7 @@
 
       lista.innerHTML = "";
       emptyMsg.style.display = ranking.length === 0 ? "block" : "none";
+      emptyMsg.textContent = "Nenhum participante cadastrado ainda.";
 
       const maxPontos = Math.max(1, ...ranking.map((r) => r.pontos));
 
@@ -1601,23 +2055,391 @@
         const temMedalha = posicao <= 3 && r.pontos > 0;
         const tr = document.createElement("tr");
         if (temMedalha) tr.classList.add(`posicao-${posicao}`);
+        if (r.uid === currentUser.uid) tr.classList.add("linha-usuario");
 
         const posicaoTexto = temMedalha ? MEDALHAS[posicao - 1] : `${posicao}º`;
         const larguraBarra = Math.round((r.pontos / maxPontos) * 100);
+        const bonusTexto = r.pontosBonus > 0 ? `<span class="pontos-bonus">(+${r.pontosBonus} bônus)</span>` : "";
 
         tr.innerHTML = `
           <td class="posicao-cel">${posicaoTexto}</td>
-          <td class="nome-participante">${escapeHtml(r.nome)}</td>
+          <td class="nome-participante"><button type="button" class="nome-btn">${escapeHtml(r.nome)}</button></td>
           <td class="pontos-col">
-            <div class="pontos-valor">${r.pontos} pts</div>
+            <div class="pontos-valor">${r.pontos} pts${bonusTexto}</div>
             <div class="barra-bg"><div class="barra-fill" style="width:${larguraBarra}%"></div></div>
           </td>
           <td class="acertos-num">${r.acertosExatos}</td>
           <td class="acertos-num">${r.acertosResultado}</td>
         `;
+        tr.querySelector(".nome-btn").addEventListener("click", () => abrirHistorico(r.uid));
         lista.appendChild(tr);
       });
     }
+
+    // ---------- Compartilhar no WhatsApp ----------
+    document.getElementById("whatsappBtn").addEventListener("click", () => {
+      if (!rankingExibido.length) return;
+      const filtro = rankingFiltro.value || "geral";
+      const linhas = rankingExibido.map((r) => {
+        const medalha = r.posicao <= 3 && r.pontos > 0 ? MEDALHAS[r.posicao - 1] + " " : "";
+        return `${medalha}${r.posicao}º ${r.nome} — ${r.pontos} pts`;
+      });
+      const link = new URL("index.html", window.location.href).href;
+      const texto =
+        `🏆 *Bolão Boteco do Francis 27*\n${tituloRanking(filtro)}\n\n` +
+        linhas.join("\n") +
+        `\n\nFaça seus palpites: ${link}`;
+      window.open("https://wa.me/?text=" + encodeURIComponent(texto), "_blank", "noopener");
+    });
+
+    // ---------- Histórico de um participante ----------
+    const historicoOverlay = document.getElementById("historicoModalOverlay");
+
+    function fecharHistorico() {
+      historicoOverlay.classList.remove("active");
+    }
+    document.getElementById("historicoCloseBtn").addEventListener("click", fecharHistorico);
+    historicoOverlay.addEventListener("click", (e) => {
+      if (e.target === historicoOverlay) fecharHistorico();
+    });
+
+    function abrirHistorico(uid) {
+      if (!dadosRanking) return;
+      const { usuarios, palpites, respostasBonus } = dadosRanking;
+      const geral = calcularRanking("geral").find((r) => r.uid === uid);
+      document.getElementById("historicoNome").textContent = usuarios.get(uid)?.nome || "Participante";
+      document.getElementById("historicoTotal").textContent = geral ? `${geral.pontos} pts` : "";
+
+      const finalizados = allJogos
+        .filter((j) => j.data.finalizado)
+        .sort((a, b) => getDataHoraMs(b.data.dataHora) - getDataHoraMs(a.data.dataHora));
+      const palpitesDoUsuario = new Map(
+        palpites.filter((p) => p.userId === uid).map((p) => [p.gameId, p])
+      );
+
+      const corpo = document.getElementById("historicoTableBody");
+      if (finalizados.length === 0) {
+        corpo.innerHTML = `<tr><td colspan="4" class="empty-msg">Nenhum jogo encerrado ainda.</td></tr>`;
+      } else {
+        corpo.innerHTML = finalizados.map((j) => {
+          const d = j.data;
+          const p = palpitesDoUsuario.get(j.id);
+          let tipo = "";
+          if (p?.acertoExato) tipo = `<span class="tipo-acerto exato">Exato</span>`;
+          else if (p?.acertoResultado) tipo = `<span class="tipo-acerto resultado">Resultado</span>`;
+          const dt = typeof d.dataHora?.toDate === "function" ? d.dataHora.toDate() : new Date(d.dataHora);
+          const dataTexto = dt.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+          return `
+            <tr>
+              <td>${dataTexto}${d.rodada ? `<div class="historico-placar">R${escapeHtml(d.rodada)}</div>` : ""}</td>
+              <td>${escapeHtml(d.timeCasa)} x ${escapeHtml(d.timeFora)}
+                <div class="historico-placar">Resultado: ${escapeHtml(d.placarCasa)} x ${escapeHtml(d.placarFora)}</div></td>
+              <td>${p ? `${escapeHtml(p.placarCasa)} x ${escapeHtml(p.placarFora)}` : `<span class="historico-placar">sem palpite</span>`}</td>
+              <td>${p ? `${Number(p.pontos) || 0} ${tipo}` : "0"}</td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      const bonusDiv = document.getElementById("historicoBonus");
+      const fechadas = bonusPerguntas.filter(bonusFechado);
+      if (fechadas.length === 0) {
+        bonusDiv.innerHTML = "";
+      } else {
+        bonusDiv.innerHTML = `
+          <h3>Bônus</h3>
+          <div class="table-scroll">
+            <table class="modal-table">
+              <thead><tr><th>Pergunta</th><th>Resposta</th><th>Pts</th></tr></thead>
+              <tbody>
+                ${fechadas.map((pq) => {
+                  const r = respostasBonus.find((x) => x.userId === uid && x.perguntaId === pq.id);
+                  const pts = r && typeof r.pontos === "number" ? r.pontos : "-";
+                  return `<tr><td>${escapeHtml(pq.texto)}</td><td>${r ? escapeHtml(r.resposta) : `<span class="historico-placar">sem resposta</span>`}</td><td>${pts}</td></tr>`;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      historicoOverlay.classList.add("active");
+    }
+
+    // ---------- Bônus ----------
+    function bonusFechado(p) {
+      return !(p.prazoMs > Date.now());
+    }
+
+    function getRespostasBonus(perguntaId) {
+      return getDocs(query(collection(db, "bonusRespostas"), where("perguntaId", "==", perguntaId)));
+    }
+
+    async function loadBonus() {
+      try {
+        const snap = await getDocs(collection(db, "bonusPerguntas"));
+        bonusPerguntas = snap.docs
+          .map((d) => ({ id: d.id, ...d.data(), prazoMs: getDataHoraMs(d.data().prazo) }))
+          // Abertas primeiro (prazo mais próximo no topo), depois as encerradas (mais recentes no topo).
+          .sort((a, b) => {
+            const fa = bonusFechado(a), fb = bonusFechado(b);
+            if (fa !== fb) return fa ? 1 : -1;
+            return fa ? b.prazoMs - a.prazoMs : a.prazoMs - b.prazoMs;
+          });
+
+        const minhas = await getDocs(
+          query(collection(db, "bonusRespostas"), where("userId", "==", currentUser.uid))
+        );
+        minhasRespostas = new Map();
+        minhas.forEach((d) => minhasRespostas.set(d.data().perguntaId, d.data()));
+        bonusDisponivel = true;
+      } catch (err) {
+        // Provavelmente as regras novas do Firestore ainda não foram publicadas.
+        console.error(err);
+        bonusPerguntas = [];
+        bonusDisponivel = false;
+      }
+    }
+
+    function nomesDosTimes() {
+      const nomes = new Set();
+      allJogos.forEach((j) => { nomes.add(j.data.timeCasa); nomes.add(j.data.timeFora); });
+      return [...nomes].filter(Boolean).sort((a, b) => a.localeCompare(b, "pt-BR"));
+    }
+
+    function formatPrazoBonus(p) {
+      const dt = new Date(p.prazoMs);
+      if (isNaN(dt.getTime())) return "sem prazo definido";
+      return dt.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+    }
+
+    function renderBonus() {
+      const lista = document.getElementById("listaBonus");
+      const vazio = document.getElementById("bonusEmptyMsg");
+      lista.innerHTML = "";
+
+      if (!bonusDisponivel) {
+        vazio.style.display = "block";
+        vazio.textContent = "As perguntas bônus ainda não estão disponíveis.";
+        return;
+      }
+      vazio.style.display = bonusPerguntas.length === 0 ? "block" : "none";
+      vazio.textContent = "Nenhuma pergunta bônus cadastrada ainda.";
+
+      const times = nomesDosTimes();
+
+      bonusPerguntas.forEach((p) => {
+        const minha = minhasRespostas.get(p.id);
+        const fechada = bonusFechado(p);
+        const card = document.createElement("div");
+        card.className = "bonus-card" + (!fechada && !minha ? " pendente" : "");
+
+        let corpo;
+        if (!fechada) {
+          const usarLista = p.tipo === "time" && times.length > 0;
+          const campo = usarLista
+            ? `<select data-resposta><option value="">Escolha um time…</option>${times
+                .map((t) => `<option value="${escapeHtml(t)}" ${minha?.resposta === t ? "selected" : ""}>${escapeHtml(t)}</option>`)
+                .join("")}</select>`
+            : `<input type="text" data-resposta maxlength="60" placeholder="Sua resposta" value="${escapeHtml(minha?.resposta ?? "")}">`;
+          corpo = `
+            <div class="bonus-form">${campo}<button type="button" data-salvar>Salvar</button></div>
+            <div class="bonus-status" data-status>${minha ? `Resposta salva: <strong>${escapeHtml(minha.resposta)}</strong>` : "Você ainda não respondeu."}</div>
+          `;
+        } else {
+          let resultado = "";
+          if (minha && typeof minha.pontos === "number") {
+            resultado = minha.pontos > 0
+              ? ` <span class="bonus-acertou">✓ +${minha.pontos} pts</span>`
+              : ` <span class="bonus-errou">✗ 0 pts</span>`;
+          } else if (minha) {
+            resultado = " (aguardando correção)";
+          }
+          corpo = `
+            <div class="bonus-status">Sua resposta: ${minha ? `<strong>${escapeHtml(minha.resposta)}</strong>${resultado}` : "não respondeu"}</div>
+            <button type="button" class="link-btn" data-ver-todas>Ver respostas de todos</button>
+            <div class="bonus-todas" data-todas></div>
+          `;
+        }
+
+        card.innerHTML = `
+          <div class="bonus-topo">
+            <span class="bonus-texto">${escapeHtml(p.texto)}</span>
+            <span class="bonus-pontos">+${escapeHtml(p.pontos)} pts</span>
+          </div>
+          <div class="bonus-prazo">${fechada ? "Respostas encerradas em " : "Responda até "}${formatPrazoBonus(p)}</div>
+          ${corpo}
+        `;
+
+        if (!fechada) {
+          const campo = card.querySelector("[data-resposta]");
+          const botao = card.querySelector("[data-salvar]");
+          const status = card.querySelector("[data-status]");
+          botao.addEventListener("click", async () => {
+            const resposta = campo.value.trim();
+            if (!resposta) {
+              showGlobalMessage("Preencha a resposta antes de salvar.", "error");
+              return;
+            }
+            if (bonusFechado(p)) {
+              showGlobalMessage("O prazo dessa pergunta encerrou.", "error");
+              renderBonus();
+              return;
+            }
+            botao.disabled = true;
+            try {
+              const dados = { userId: currentUser.uid, perguntaId: p.id, resposta };
+              await setDoc(doc(db, "bonusRespostas", `${currentUser.uid}_${p.id}`), dados);
+              minhasRespostas.set(p.id, dados);
+              status.innerHTML = `Resposta salva: <strong>${escapeHtml(resposta)}</strong>`;
+              card.classList.remove("pendente");
+              atualizarPendentes();
+              showGlobalMessage("Resposta do bônus salva.", "success");
+            } catch (err) {
+              console.error(err);
+              if (err.code === "permission-denied") {
+                showGlobalMessage("Não foi possível salvar: o prazo dessa pergunta pode ter encerrado.", "error");
+              } else {
+                showGlobalMessage("Erro ao salvar resposta: " + err.message, "error");
+              }
+            } finally {
+              botao.disabled = false;
+            }
+          });
+        } else {
+          const botao = card.querySelector("[data-ver-todas]");
+          const destino = card.querySelector("[data-todas]");
+          botao.addEventListener("click", async () => {
+            botao.disabled = true;
+            destino.textContent = "Carregando...";
+            try {
+              const snap = await getRespostasBonus(p.id);
+              const linhas = [];
+              snap.forEach((d) => linhas.push(d.data()));
+              linhas.sort((a, b) =>
+                (participantesNomes.get(a.userId) || "").localeCompare(participantesNomes.get(b.userId) || "", "pt-BR"));
+              destino.innerHTML = linhas.length === 0
+                ? "Ninguém respondeu essa pergunta."
+                : `<ul>${linhas.map((r) => {
+                    const marca = typeof r.pontos === "number" ? (r.pontos > 0 ? " <span class=\"bonus-acertou\">✓</span>" : "") : "";
+                    return `<li><strong>${escapeHtml(participantesNomes.get(r.userId) || "Participante")}:</strong> ${escapeHtml(r.resposta)}${marca}</li>`;
+                  }).join("")}</ul>`;
+              botao.hidden = true;
+            } catch (err) {
+              console.error(err);
+              destino.textContent = "Erro ao carregar as respostas.";
+              botao.disabled = false;
+            }
+          });
+        }
+
+        lista.appendChild(card);
+      });
+    }
+
+    function renderRegrasBonus() {
+      const destino = document.getElementById("regrasBonus");
+      if (!bonusDisponivel || bonusPerguntas.length === 0) {
+        destino.innerHTML = `<p class="texto-intro">Nenhuma pergunta bônus cadastrada ainda. Quando houver, elas aparecem na aba <strong>Bônus</strong> com o prazo e os pontos de cada uma.</p>`;
+        return;
+      }
+      destino.innerHTML = `
+        <ul>
+          <li>Cada pergunta tem um prazo para resposta. Depois dele, a resposta fica travada e as respostas de todos ficam visíveis.</li>
+          <li>Quando o resultado sair, o administrador corrige e os pontos entram no ranking geral.</li>
+        </ul>
+        <table class="regras-tabela" style="margin-top:10px;">
+          <thead><tr><th>Pergunta</th><th>Pontos</th><th>Prazo</th></tr></thead>
+          <tbody>
+            ${bonusPerguntas.map((p) => `<tr><td>${escapeHtml(p.texto)}</td><td><strong>${escapeHtml(p.pontos)}</strong></td><td>${formatPrazoBonus(p)}</td></tr>`).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    // ---------- Aviso de palpites pendentes ----------
+    let proximoPendente = null;
+
+    function atualizarPendentes() {
+      const aviso = document.getElementById("avisoPendentes");
+      const badgePalpites = document.getElementById("badgePalpites");
+      const badgeBonus = document.getElementById("badgeBonus");
+
+      const jogosPendentes = meusPalpitesCarregados
+        ? allJogos
+            .filter((j) => !j.data.finalizado && jogoAindaAberto(j.data) && !meusPalpites.has(j.id))
+            .sort((a, b) => getDataHoraMs(a.data.dataHora) - getDataHoraMs(b.data.dataHora))
+        : [];
+      const bonusPendentes = bonusPerguntas.filter((p) => !bonusFechado(p) && !minhasRespostas.has(p.id));
+
+      badgePalpites.hidden = jogosPendentes.length === 0;
+      badgePalpites.textContent = jogosPendentes.length;
+      badgeBonus.hidden = bonusPendentes.length === 0;
+      badgeBonus.textContent = bonusPendentes.length;
+
+      if (jogosPendentes.length === 0 && bonusPendentes.length === 0) {
+        aviso.hidden = true;
+        proximoPendente = null;
+        return;
+      }
+
+      const partes = [];
+      if (jogosPendentes.length > 0) {
+        proximoPendente = jogosPendentes[0];
+        const resta = getDataHoraMs(proximoPendente.data.dataHora) - UMA_HORA_MS - Date.now();
+        partes.push(
+          `Você ainda não palpitou em <strong>${jogosPendentes.length} jogo${jogosPendentes.length > 1 ? "s" : ""}</strong>. ` +
+          `O próximo (${escapeHtml(proximoPendente.data.timeCasa)} x ${escapeHtml(proximoPendente.data.timeFora)}) fecha em <strong>${formatDuracao(resta)}</strong>.`
+        );
+      } else {
+        proximoPendente = null;
+      }
+      if (bonusPendentes.length > 0) {
+        partes.push(
+          `${partes.length ? "Também há" : "Há"} <strong>${bonusPendentes.length} pergunta${bonusPendentes.length > 1 ? "s" : ""} bônus</strong> sem resposta.`
+        );
+      }
+
+      document.getElementById("avisoPendentesTexto").innerHTML = partes.join(" ");
+      document.getElementById("irProximoPendenteBtn").hidden = !proximoPendente;
+      document.getElementById("irBonusBtn").hidden = bonusPendentes.length === 0;
+      aviso.hidden = false;
+    }
+
+    document.getElementById("irProximoPendenteBtn").addEventListener("click", () => {
+      if (!proximoPendente) return;
+      const idx = diasDisponiveis.indexOf(getDataKey(proximoPendente.data.dataHora));
+      if (idx !== -1) {
+        currentDiaIndex = idx;
+        renderDiaAtual();
+      }
+    });
+
+    document.getElementById("irBonusBtn").addEventListener("click", () => {
+      document.querySelector('.tab-btn[data-tab="bonus"]').click();
+    });
+
+    // ---------- Relógio do prazo ----------
+    // A cada 30 s atualiza o "fecha em..." dos jogos abertos. Quando um prazo
+    // termina, redesenha o dia para o jogo aparecer como fechado.
+    setInterval(() => {
+      let algumExpirou = false;
+      document.querySelectorAll(".jogo-prazo[data-fecha]").forEach((el) => {
+        const resta = Number(el.dataset.fecha) - Date.now();
+        if (resta <= 0) {
+          algumExpirou = true;
+        } else {
+          el.textContent = formatDuracao(resta);
+          el.classList.toggle("urgente", resta < 3 * UMA_HORA_MS);
+        }
+      });
+      if (algumExpirou && diasDisponiveis.length > 0) renderDiaAtual();
+      const algumBonusExpirou = bonusPerguntas.some(
+        (p) => p.prazoMs <= Date.now() && p.prazoMs > Date.now() - 30000
+      );
+      if (algumBonusExpirou) renderBonus();
+      if (currentUser) atualizarPendentes();
+    }, 30000);
   </script>
 
 </body>

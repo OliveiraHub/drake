@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bolão Boteco do Francis 27</title>
 <link rel="icon" type="image/png" href="logo-256.png">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#374df5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bolão Francis">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -138,6 +144,22 @@
   #message.info, #trocaSenhaMessage.info {
     color: var(--text-muted);
   }
+  #message.success {
+    color: var(--success);
+  }
+  .link-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    margin-top: 14px;
+    color: var(--primary);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .link-btn:hover { text-decoration: underline; }
+  .link-btn:disabled { opacity: 0.6; cursor: not-allowed; }
 
   @media (max-width: 400px) {
     body { padding: 16px; align-items: flex-start; padding-top: 48px; }
@@ -165,6 +187,8 @@
       </div>
       <button type="submit" class="primary-btn" id="loginBtn">Entrar</button>
     </form>
+
+    <button type="button" class="link-btn" id="esqueciSenhaBtn">Esqueci minha senha</button>
 
     <div id="message"></div>
   </div>
@@ -195,6 +219,7 @@
       getAuth,
       onAuthStateChanged,
       signInWithEmailAndPassword,
+      sendPasswordResetEmail,
       updatePassword,
       signOut
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -216,6 +241,7 @@
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
+    auth.languageCode = "pt-BR"; // e-mails do Firebase (ex.: redefinir senha) em português
     const db = getFirestore(app);
 
     const loginCard = document.getElementById("loginCard");
@@ -295,6 +321,45 @@
         console.error(err);
         showMessage(messageEl, "Email ou senha incorretos.", "error");
         setLoading(loginBtn, false);
+      }
+    });
+
+    // ---------- Esqueci minha senha ----------
+    const esqueciSenhaBtn = document.getElementById("esqueciSenhaBtn");
+    esqueciSenhaBtn.addEventListener("click", async () => {
+      const emailInput = document.getElementById("loginEmail");
+      const email = emailInput.value.trim().toLowerCase();
+      if (!email || !emailInput.checkValidity()) {
+        showMessage(messageEl, "Digite seu e-mail no campo acima e clique de novo em \"Esqueci minha senha\".", "error");
+        emailInput.focus();
+        return;
+      }
+
+      esqueciSenhaBtn.disabled = true;
+      showMessage(messageEl, "Enviando...", "info");
+      try {
+        await sendPasswordResetEmail(auth, email);
+        showMessage(
+          messageEl,
+          `Se houver uma conta com ${email}, você vai receber um e-mail com um link para criar uma nova senha. Confira também a caixa de spam.`,
+          "success"
+        );
+      } catch (err) {
+        console.error(err);
+        if (err?.code === "auth/invalid-email") {
+          showMessage(messageEl, "E-mail inválido.", "error");
+        } else if (err?.code === "auth/too-many-requests") {
+          showMessage(messageEl, "Muitas tentativas. Aguarde alguns minutos e tente de novo.", "error");
+        } else {
+          // Não revela se o e-mail existe ou não.
+          showMessage(
+            messageEl,
+            `Se houver uma conta com ${email}, você vai receber um e-mail com um link para criar uma nova senha. Confira também a caixa de spam.`,
+            "success"
+          );
+        }
+      } finally {
+        esqueciSenhaBtn.disabled = false;
       }
     });
 

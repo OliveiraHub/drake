@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bolão Boteco do Francis 27 · Admin</title>
 <link rel="icon" type="image/png" href="logo-256.png">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#374df5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bolão Francis">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -316,6 +322,89 @@
   .delete-palpite-btn:hover {
     background: var(--danger-soft);
   }
+  .toolbar-participantes {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .contagem-pagos { font-size: 15px; color: var(--text-muted); }
+  .contagem-pagos strong { color: var(--text-strong); }
+  .acao-btn {
+    padding: 8px 16px;
+    border: 1px solid var(--primary);
+    border-radius: 6px;
+    background: var(--card);
+    color: var(--primary);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .acao-btn:hover { background: var(--primary-soft); }
+  .acao-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+  .acao-btn.cheio { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+  .acao-btn.cheio:hover { background: var(--primary-hover); }
+  .pago-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .pago-label input { width: 18px; height: 18px; accent-color: var(--success); cursor: pointer; }
+  .pago-label.sim { color: var(--success); font-weight: 700; }
+
+  form.inline-form select {
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--input-bg);
+    color: var(--text-strong);
+    font-size: 14px;
+    font-family: inherit;
+  }
+  form.inline-form .field.largo { grid-column: span 2; }
+  .bonus-admin-card {
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+  }
+  .bonus-admin-topo {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .bonus-admin-texto { font-size: 17px; font-weight: 700; color: var(--text-strong); }
+  .bonus-admin-info { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+  .bonus-admin-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+  .bonus-correcao { margin-top: 12px; }
+  .bonus-correcao-topo {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .bonus-correcao-topo input {
+    flex: 1;
+    min-width: 180px;
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--input-bg);
+    color: var(--text-strong);
+    font-size: 14px;
+    font-family: inherit;
+  }
+  .texto-ajuda { font-size: 14px; color: var(--text-muted); margin: 0 0 16px; }
+
   .empty-msg {
     color: var(--text-muted);
     font-size: 15px;
@@ -483,6 +572,7 @@
       <button class="tab-btn active" data-tab="participantes">Participantes</button>
       <button class="tab-btn" data-tab="jogos">Jogos</button>
       <button class="tab-btn" data-tab="palpites">Palpites</button>
+      <button class="tab-btn" data-tab="bonus">Bônus</button>
       <button class="tab-btn" data-tab="conta">Minha Conta</button>
     </div>
 
@@ -505,10 +595,15 @@
           <button type="submit">Salvar</button>
         </form>
 
+        <div class="toolbar-participantes">
+          <span class="contagem-pagos" id="contagemPagos"></span>
+          <button type="button" class="acao-btn" id="exportarBtn" title="Baixa uma planilha com participantes, jogos, palpites, bônus e ranking">Baixar backup (Excel)</button>
+        </div>
+
         <div class="table-scroll">
           <table>
             <thead>
-              <tr><th>Nome</th><th>Email</th><th>Status</th><th></th></tr>
+              <tr><th>Nome</th><th>Email</th><th>Status</th><th>Pago</th><th></th></tr>
             </thead>
             <tbody id="listaParticipantes"></tbody>
           </table>
@@ -671,6 +766,41 @@
           </table>
         </div>
         <div class="empty-msg" id="palpitesEmptyMsg" style="display:none;">Nenhum palpite encontrado.</div>
+      </div>
+
+      <!-- BÔNUS -->
+      <div class="tab-panel" id="panel-bonus">
+        <p class="texto-ajuda">
+          Perguntas extras (ex.: campeão, artilheiro, rebaixado). O participante responde até o prazo.
+          Depois do prazo, as respostas ficam visíveis para todos. Quando souber o resultado, clique em
+          <strong>Corrigir</strong>, marque quem acertou e salve: os pontos entram no ranking geral.
+        </p>
+        <form class="inline-form" id="formBonus">
+          <div class="field largo">
+            <label for="bonusTexto">Pergunta</label>
+            <input type="text" id="bonusTexto" required maxlength="120" placeholder="Ex.: Quem será o campeão?">
+          </div>
+          <div class="field">
+            <label for="bonusTipo">Tipo de resposta</label>
+            <select id="bonusTipo">
+              <option value="time">Escolher um time</option>
+              <option value="texto">Texto livre</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="bonusPontosInput">Pontos</label>
+            <input type="number" id="bonusPontosInput" required min="1" max="99" value="10">
+          </div>
+          <div class="field">
+            <label for="bonusPrazo">Prazo para responder</label>
+            <input type="datetime-local" id="bonusPrazo" required>
+          </div>
+          <button type="submit" id="bonusSalvarBtn">Adicionar</button>
+          <button type="button" id="bonusCancelarBtn" style="display:none; background:var(--surface); color:var(--text-strong); border:1px solid var(--border);">Cancelar edição</button>
+        </form>
+
+        <div id="listaBonusAdmin"></div>
+        <div class="empty-msg" id="bonusAdminEmptyMsg" style="display:none;">Nenhuma pergunta bônus cadastrada ainda.</div>
       </div>
 
       <!-- MINHA CONTA -->
@@ -844,6 +974,7 @@
       loadParticipantes();
       loadJogos();
       loadPalpites();
+      loadBonusAdmin();
     });
 
     // ---------- Meus dados (admin) ----------
@@ -977,6 +1108,7 @@
         btn.classList.add("active");
         document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
         if (btn.dataset.tab === "palpites") loadPalpites();
+        if (btn.dataset.tab === "bonus") loadBonusAdmin();
       });
     });
 
@@ -985,9 +1117,74 @@
     const listaParticipantes = document.getElementById("listaParticipantes");
     const participantesEmptyMsg = document.getElementById("participantesEmptyMsg");
 
+    // Pagamentos ficam numa coleção só do admin ("pagamentos/{uid}"),
+    // para que os participantes não vejam quem pagou ou não.
+    let pagamentos = new Map(); // uid -> true/false
+    let pagamentosDisponivel = true;
+    let totalParticipantesPagamento = 0;
+
+    async function loadPagamentos() {
+      try {
+        const snap = await getDocs(collection(db, "pagamentos"));
+        pagamentos = new Map();
+        snap.forEach((d) => pagamentos.set(d.id, d.data().pago === true));
+        pagamentosDisponivel = true;
+      } catch (err) {
+        console.error(err);
+        pagamentosDisponivel = false;
+      }
+    }
+
+    function atualizarContagemPagos() {
+      const el = document.getElementById("contagemPagos");
+      if (!pagamentosDisponivel) {
+        el.textContent = "Controle de pagamento indisponível: publique as regras novas do Firestore.";
+        return;
+      }
+      const pagos = [...pagamentos.values()].filter(Boolean).length;
+      el.innerHTML = `<strong>${pagos} de ${totalParticipantesPagamento}</strong> já pagaram`;
+    }
+
+    function criarControlePago(uid) {
+      const label = document.createElement("label");
+      label.className = "pago-label";
+      if (!pagamentosDisponivel) {
+        label.textContent = "-";
+        return label;
+      }
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = pagamentos.get(uid) === true;
+      const texto = document.createElement("span");
+      const atualizarVisual = () => {
+        texto.textContent = cb.checked ? "Pago" : "Não";
+        label.classList.toggle("sim", cb.checked);
+      };
+      atualizarVisual();
+      cb.addEventListener("change", async () => {
+        cb.disabled = true;
+        try {
+          await setDoc(doc(db, "pagamentos", uid), { pago: cb.checked, atualizadoEm: Timestamp.now() });
+          pagamentos.set(uid, cb.checked);
+          atualizarVisual();
+          atualizarContagemPagos();
+        } catch (err) {
+          console.error(err);
+          cb.checked = !cb.checked;
+          showGlobalMessage("Erro ao salvar pagamento: " + err.message, "error");
+        } finally {
+          cb.disabled = false;
+        }
+      });
+      label.append(cb, texto);
+      return label;
+    }
+
     async function loadParticipantes() {
       const usersRef = collection(db, "users");
-      const snapshot = await getDocs(usersRef);
+      const [snapshot] = await Promise.all([getDocs(usersRef), loadPagamentos()]);
+      totalParticipantesPagamento = snapshot.size;
+      atualizarContagemPagos();
 
       listaParticipantes.innerHTML = "";
       participantesEmptyMsg.style.display = snapshot.empty ? "block" : "none";
@@ -1011,8 +1208,10 @@
         <td>${escapeHtml(data.nome)}</td>
         <td>${escapeHtml(data.email)}</td>
         <td>${statusBadge}</td>
+        <td class="pago-cel"></td>
         <td><span class="badge admin">Administrador</span></td>
       `;
+      tr.querySelector(".pago-cel").appendChild(criarControlePago(docId));
 
       return tr;
     }
@@ -1028,11 +1227,14 @@
           <td>${escapeHtml(data.nome)}</td>
           <td>${escapeHtml(data.email)}</td>
           <td>${statusBadge}</td>
+        <td class="pago-cel"></td>
           <td>
             <button type="button" class="edit-participante-btn">Editar</button>
             <button type="button" class="delete-participante-btn">Excluir</button>
           </td>
         `;
+
+        tr.querySelector(".pago-cel").appendChild(criarControlePago(docId));
 
         tr.querySelector(".edit-participante-btn").addEventListener("click", () => {
           tr.replaceWith(criarLinhaParticipante(docId, data, true));
@@ -1054,6 +1256,14 @@
             const palpitesSnap = await getDocs(palpitesQuery);
             await Promise.all(palpitesSnap.docs.map((p) => deleteDoc(p.ref)));
 
+            try {
+              const respostasSnap = await getDocs(query(collection(db, "bonusRespostas"), where("userId", "==", docId)));
+              await Promise.all(respostasSnap.docs.map((r) => deleteDoc(r.ref)));
+              await deleteDoc(doc(db, "pagamentos", docId));
+            } catch (err) {
+              console.warn("Não foi possível limpar bônus/pagamento:", err);
+            }
+
             await deleteDoc(doc(db, "users", docId));
             showGlobalMessage(
               `Participante e palpites excluídos. Lembre-se de apagar o login ${data.email} em Firebase → Authentication → Usuários se quiser reutilizar o e-mail.`,
@@ -1074,12 +1284,14 @@
         <td><input type="text" class="edit-input" data-campo="nome" value="${escapeHtml(data.nome)}"></td>
         <td title="O e-mail é o login e só pode ser alterado no Firebase (Authentication).">${escapeHtml(data.email)}</td>
         <td>${statusBadge}</td>
+        <td class="pago-cel"></td>
         <td>
           <button type="button" class="save-edit-btn">Salvar</button>
           <button type="button" class="cancel-edit-btn">Cancelar</button>
         </td>
       `;
 
+      tr.querySelector(".pago-cel").appendChild(criarControlePago(docId));
       const inputNome = tr.querySelector('[data-campo="nome"]');
       const saveBtn = tr.querySelector(".save-edit-btn");
       const cancelBtn = tr.querySelector(".cancel-edit-btn");
@@ -1951,6 +2163,383 @@
       loadPalpites().finally(() => {
         atualizarPalpitesBtn.disabled = false;
       });
+    });
+
+    // ---------- Bônus ----------
+    const formBonus = document.getElementById("formBonus");
+    const bonusSalvarBtn = document.getElementById("bonusSalvarBtn");
+    const bonusCancelarBtn = document.getElementById("bonusCancelarBtn");
+    const listaBonusAdmin = document.getElementById("listaBonusAdmin");
+    let bonusEditandoId = null;
+    let bonusPerguntasAdmin = [];
+
+    // Compara respostas ignorando maiúsculas, acentos e espaços extras.
+    function normalizarResposta(v) {
+      return String(v ?? "")
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase().replace(/\s+/g, " ").trim();
+    }
+
+    function lerPontosBonus(v) {
+      const n = Number(v);
+      return Number.isInteger(n) && n >= 1 && n <= 99 ? n : null;
+    }
+
+    function limparFormBonus() {
+      formBonus.reset();
+      document.getElementById("bonusPontosInput").value = 10;
+      bonusEditandoId = null;
+      bonusSalvarBtn.textContent = "Adicionar";
+      bonusCancelarBtn.style.display = "none";
+    }
+
+    bonusCancelarBtn.addEventListener("click", limparFormBonus);
+
+    formBonus.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const texto = document.getElementById("bonusTexto").value.trim();
+      const tipo = document.getElementById("bonusTipo").value === "texto" ? "texto" : "time";
+      const pontos = lerPontosBonus(document.getElementById("bonusPontosInput").value);
+      const prazoValor = document.getElementById("bonusPrazo").value;
+      const prazoData = new Date(prazoValor);
+
+      if (!texto) return showGlobalMessage("Escreva a pergunta.", "error");
+      if (pontos === null) return showGlobalMessage("Pontos deve ser um número inteiro de 1 a 99.", "error");
+      if (!prazoValor || isNaN(prazoData.getTime())) return showGlobalMessage("Informe o prazo para responder.", "error");
+
+      const dados = { texto, tipo, pontos, prazo: Timestamp.fromDate(prazoData) };
+      bonusSalvarBtn.disabled = true;
+      try {
+        if (bonusEditandoId) {
+          await updateDoc(doc(db, "bonusPerguntas", bonusEditandoId), dados);
+          // Se os pontos mudaram, atualiza quem já foi marcado como acerto.
+          const respostas = await getDocs(query(collection(db, "bonusRespostas"), where("perguntaId", "==", bonusEditandoId)));
+          await Promise.all(respostas.docs
+            .filter((r) => r.data().acertou === true && r.data().pontos !== pontos)
+            .map((r) => updateDoc(r.ref, { pontos })));
+          showGlobalMessage("Pergunta atualizada.", "success");
+        } else {
+          await addDoc(collection(db, "bonusPerguntas"), dados);
+          showGlobalMessage("Pergunta bônus adicionada.", "success");
+        }
+        limparFormBonus();
+        loadBonusAdmin();
+      } catch (err) {
+        console.error(err);
+        showGlobalMessage("Erro ao salvar pergunta: " + err.message, "error");
+      } finally {
+        bonusSalvarBtn.disabled = false;
+      }
+    });
+
+    async function loadBonusAdmin() {
+      const vazio = document.getElementById("bonusAdminEmptyMsg");
+      try {
+        const [perguntasSnap, respostasSnap, usersSnap] = await Promise.all([
+          getDocs(collection(db, "bonusPerguntas")),
+          getDocs(collection(db, "bonusRespostas")),
+          getDocs(collection(db, "users"))
+        ]);
+        const nomes = new Map();
+        usersSnap.forEach((d) => nomes.set(d.id, d.data().nome || d.data().email || "Participante"));
+
+        const respostasPorPergunta = new Map();
+        respostasSnap.forEach((d) => {
+          const r = { id: d.id, ...d.data() };
+          if (!respostasPorPergunta.has(r.perguntaId)) respostasPorPergunta.set(r.perguntaId, []);
+          respostasPorPergunta.get(r.perguntaId).push(r);
+        });
+
+        bonusPerguntasAdmin = perguntasSnap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => dataHoraMs(a.prazo) - dataHoraMs(b.prazo));
+
+        listaBonusAdmin.innerHTML = "";
+        vazio.style.display = bonusPerguntasAdmin.length === 0 ? "block" : "none";
+        vazio.textContent = "Nenhuma pergunta bônus cadastrada ainda.";
+
+        bonusPerguntasAdmin.forEach((p) => {
+          listaBonusAdmin.appendChild(criarCardBonusAdmin(p, respostasPorPergunta.get(p.id) || [], nomes));
+        });
+      } catch (err) {
+        console.error(err);
+        listaBonusAdmin.innerHTML = "";
+        vazio.style.display = "block";
+        vazio.textContent = "Não foi possível carregar o bônus. Publique as regras novas do Firestore (firestore.rules) e recarregue a página.";
+      }
+    }
+
+    function criarCardBonusAdmin(p, respostas, nomes) {
+      const card = document.createElement("div");
+      card.className = "bonus-admin-card";
+      const encerrada = dataHoraMs(p.prazo) <= Date.now();
+      const corrigidas = respostas.filter((r) => typeof r.pontos === "number").length;
+      const acertos = respostas.filter((r) => r.acertou === true).length;
+
+      let statusBadge;
+      if (!encerrada) statusBadge = '<span class="badge ok">Aberta</span>';
+      else if (respostas.length > 0 && corrigidas === respostas.length) statusBadge = `<span class="badge admin">Corrigida · ${acertos} acerto${acertos === 1 ? "" : "s"}</span>`;
+      else statusBadge = '<span class="badge pending">Encerrada · falta corrigir</span>';
+
+      card.innerHTML = `
+        <div class="bonus-admin-topo">
+          <div>
+            <div class="bonus-admin-texto">${escapeHtml(p.texto)}</div>
+            <div class="bonus-admin-info">
+              ${p.tipo === "texto" ? "Texto livre" : "Escolher um time"} · ${escapeHtml(p.pontos)} pts ·
+              prazo ${formatDataHora(p.prazo)} · ${respostas.length} resposta${respostas.length === 1 ? "" : "s"}
+            </div>
+            <div style="margin-top:6px;">${statusBadge}</div>
+          </div>
+          <div class="bonus-admin-acoes">
+            <button type="button" class="acao-btn" data-corrigir>${encerrada ? "Corrigir" : "Ver respostas"}</button>
+            <button type="button" class="edit-participante-btn" data-editar>Editar</button>
+            <button type="button" class="delete-participante-btn" data-excluir>Excluir</button>
+          </div>
+        </div>
+        <div class="bonus-correcao" data-correcao hidden></div>
+      `;
+
+      card.querySelector("[data-editar]").addEventListener("click", () => {
+        bonusEditandoId = p.id;
+        document.getElementById("bonusTexto").value = p.texto || "";
+        document.getElementById("bonusTipo").value = p.tipo === "texto" ? "texto" : "time";
+        document.getElementById("bonusPontosInput").value = p.pontos;
+        document.getElementById("bonusPrazo").value = toDatetimeLocalValue(p.prazo);
+        bonusSalvarBtn.textContent = "Salvar alterações";
+        bonusCancelarBtn.style.display = "inline-block";
+        formBonus.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+
+      card.querySelector("[data-excluir]").addEventListener("click", async () => {
+        if (!confirm(`Excluir a pergunta "${p.texto}" e todas as ${respostas.length} respostas? Essa ação não pode ser desfeita.`)) return;
+        try {
+          await Promise.all(respostas.map((r) => deleteDoc(doc(db, "bonusRespostas", r.id))));
+          await deleteDoc(doc(db, "bonusPerguntas", p.id));
+          if (bonusEditandoId === p.id) limparFormBonus();
+          showGlobalMessage("Pergunta excluída.", "success");
+          loadBonusAdmin();
+        } catch (err) {
+          console.error(err);
+          showGlobalMessage("Erro ao excluir pergunta: " + err.message, "error");
+        }
+      });
+
+      const area = card.querySelector("[data-correcao]");
+      card.querySelector("[data-corrigir]").addEventListener("click", () => {
+        area.hidden = !area.hidden;
+        if (!area.hidden && !area.dataset.montado) {
+          montarCorrecao(area, p, respostas, nomes, encerrada);
+          area.dataset.montado = "1";
+        }
+      });
+
+      return card;
+    }
+
+    function montarCorrecao(area, p, respostas, nomes, encerrada) {
+      if (respostas.length === 0) {
+        area.innerHTML = `<div class="empty-msg">Ninguém respondeu ainda.</div>`;
+        return;
+      }
+      const ordenadas = [...respostas].sort((a, b) =>
+        (nomes.get(a.userId) || "").localeCompare(nomes.get(b.userId) || "", "pt-BR"));
+
+      area.innerHTML = `
+        ${encerrada ? `
+          <div class="bonus-correcao-topo">
+            <input type="text" data-correta placeholder="Resposta certa (ex.: Palmeiras)">
+            <button type="button" class="acao-btn" data-marcar>Marcar quem respondeu igual</button>
+          </div>` : `<p class="texto-ajuda" style="margin:0 0 8px;">A pergunta ainda está aberta: a correção fica liberada depois do prazo.</p>`}
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Participante</th><th>Resposta</th><th>Acertou?</th></tr></thead>
+            <tbody>
+              ${ordenadas.map((r) => `
+                <tr>
+                  <td>${escapeHtml(nomes.get(r.userId) || "Participante")}</td>
+                  <td>${escapeHtml(r.resposta)}</td>
+                  <td><label class="pago-label"><input type="checkbox" data-resposta-id="${escapeHtml(r.id)}"
+                    ${r.acertou === true ? "checked" : ""} ${encerrada ? "" : "disabled"}> <span>${escapeHtml(p.pontos)} pts</span></label></td>
+                </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+        ${encerrada ? `<div style="margin-top:12px; text-align:right;"><button type="button" class="acao-btn cheio" data-salvar-correcao>Salvar correção</button></div>` : ""}
+      `;
+
+      if (!encerrada) return;
+
+      area.querySelector("[data-marcar]").addEventListener("click", () => {
+        const correta = normalizarResposta(area.querySelector("[data-correta]").value);
+        if (!correta) return showGlobalMessage("Digite a resposta certa primeiro.", "error");
+        let marcados = 0;
+        ordenadas.forEach((r) => {
+          const cb = area.querySelector(`[data-resposta-id="${CSS.escape(r.id)}"]`);
+          cb.checked = normalizarResposta(r.resposta) === correta;
+          if (cb.checked) marcados++;
+        });
+        showGlobalMessage(`${marcados} resposta${marcados === 1 ? "" : "s"} marcada${marcados === 1 ? "" : "s"} como certa${marcados === 1 ? "" : "s"}. Confira e clique em "Salvar correção".`, "success");
+      });
+
+      const salvarBtn = area.querySelector("[data-salvar-correcao]");
+      salvarBtn.addEventListener("click", async () => {
+        salvarBtn.disabled = true;
+        try {
+          const pontosPergunta = lerPontosBonus(p.pontos) ?? 0;
+          await Promise.all(ordenadas.map((r) => {
+            const acertou = area.querySelector(`[data-resposta-id="${CSS.escape(r.id)}"]`).checked;
+            return updateDoc(doc(db, "bonusRespostas", r.id), { acertou, pontos: acertou ? pontosPergunta : 0 });
+          }));
+          showGlobalMessage("Correção salva. Os pontos já entram no ranking geral.", "success");
+          loadBonusAdmin();
+        } catch (err) {
+          console.error(err);
+          showGlobalMessage("Erro ao salvar correção: " + err.message, "error");
+          salvarBtn.disabled = false;
+        }
+      });
+    }
+
+    // ---------- Exportar tudo para Excel (backup) ----------
+    const exportarBtn = document.getElementById("exportarBtn");
+
+    function tipoAcertoTexto(p, jogo) {
+      if (!jogo?.finalizado) return "";
+      if (p.acertoExato) return "Placar exato";
+      if (p.acertoResultado) return "Resultado";
+      return "Errou";
+    }
+
+    exportarBtn.addEventListener("click", async () => {
+      if (typeof XLSX === "undefined") {
+        showGlobalMessage("A biblioteca de planilhas não carregou. Recarregue a página e tente de novo.", "error");
+        return;
+      }
+      exportarBtn.disabled = true;
+      const textoOriginal = exportarBtn.textContent;
+      exportarBtn.textContent = "Gerando...";
+      try {
+        const [usersSnap, jogosSnap, palpitesSnap] = await Promise.all([
+          getDocs(collection(db, "users")),
+          getDocs(collection(db, "jogos")),
+          getDocs(collection(db, "palpites"))
+        ]);
+        let perguntasSnap = null, respostasSnap = null;
+        try {
+          [perguntasSnap, respostasSnap] = await Promise.all([
+            getDocs(collection(db, "bonusPerguntas")),
+            getDocs(collection(db, "bonusRespostas"))
+          ]);
+        } catch (err) {
+          console.warn("Bônus indisponível na exportação:", err);
+        }
+        await loadPagamentos();
+
+        const usuarios = new Map();
+        usersSnap.forEach((d) => usuarios.set(d.id, d.data()));
+        const nomeDe = (uid) => usuarios.get(uid)?.nome || usuarios.get(uid)?.email || uid;
+
+        const jogos = new Map();
+        jogosSnap.forEach((d) => jogos.set(d.id, d.data()));
+        const jogosOrdenados = [...jogos.entries()].sort((a, b) => dataHoraMs(a[1].dataHora) - dataHoraMs(b[1].dataHora));
+        const descJogo = (j) => j ? `${j.timeCasa} x ${j.timeFora}` : "(jogo excluído)";
+        const dataDe = (v) => (dataHoraMs(v) ? formatDataHora(v).replace(",", "") : "");
+
+        const perguntas = new Map();
+        perguntasSnap?.forEach((d) => perguntas.set(d.id, d.data()));
+        const respostas = respostasSnap ? respostasSnap.docs.map((d) => d.data()) : [];
+
+        // Ranking geral (mesma regra da página do participante)
+        const stats = new Map();
+        usuarios.forEach((u, uid) => stats.set(uid, { nome: nomeDe(uid), pontos: 0, bonus: 0, exatos: 0, resultado: 0 }));
+        palpitesSnap.forEach((d) => {
+          const p = d.data();
+          const s = stats.get(p.userId);
+          if (!s || !jogos.get(p.gameId)?.finalizado) return;
+          s.pontos += Number(p.pontos) || 0;
+          if (p.acertoExato) s.exatos++;
+          if (p.acertoResultado) s.resultado++;
+        });
+        respostas.forEach((r) => {
+          const s = stats.get(r.userId);
+          if (!s) return;
+          const pts = Number(r.pontos) || 0;
+          s.pontos += pts;
+          s.bonus += pts;
+        });
+        const ranking = [...stats.values()].sort((a, b) =>
+          b.pontos - a.pontos || b.exatos - a.exatos || b.resultado - a.resultado || a.nome.localeCompare(b.nome, "pt-BR"));
+        ranking.forEach((r, i) => {
+          const ant = ranking[i - 1];
+          r.posicao = ant && ant.pontos === r.pontos && ant.exatos === r.exatos && ant.resultado === r.resultado ? ant.posicao : i + 1;
+        });
+
+        const wb = XLSX.utils.book_new();
+        const addAba = (nome, linhas, larguras) => {
+          const ws = XLSX.utils.json_to_sheet(linhas.length ? linhas : [{ "(vazio)": "" }]);
+          if (larguras) ws["!cols"] = larguras.map((w) => ({ wch: w }));
+          XLSX.utils.book_append_sheet(wb, ws, nome);
+        };
+
+        addAba("Ranking", ranking.map((r) => ({
+          "Posição": r.posicao, "Participante": r.nome, "Pontos": r.pontos,
+          "Pontos de bônus": r.bonus, "Placar exato": r.exatos, "Acertos de resultado": r.resultado
+        })), [8, 28, 8, 14, 12, 18]);
+
+        addAba("Participantes", [...usuarios.entries()]
+          .sort((a, b) => nomeDe(a[0]).localeCompare(nomeDe(b[0]), "pt-BR"))
+          .map(([uid, u]) => ({
+            "Nome": u.nome || "", "Email": u.email || "",
+            "Perfil": u.role === "admin" ? "Administrador" : "Participante",
+            "Já logou": u.uid ? "Sim" : "Não",
+            "Pago": pagamentosDisponivel ? (pagamentos.get(uid) ? "Sim" : "Não") : ""
+          })), [28, 32, 14, 10, 8]);
+
+        addAba("Jogos", jogosOrdenados.map(([, j]) => ({
+          "Rodada": j.rodada ?? "", "Data/Hora": dataDe(j.dataHora),
+          "Casa": j.timeCasa, "Visitante": j.timeFora,
+          "Placar casa": j.finalizado ? j.placarCasa : "", "Placar visitante": j.finalizado ? j.placarFora : "",
+          "Finalizado": j.finalizado ? "Sim" : "Não"
+        })), [8, 18, 22, 22, 11, 15, 11]);
+
+        const ordemJogo = new Map(jogosOrdenados.map(([id], i) => [id, i]));
+        addAba("Palpites", palpitesSnap.docs.map((d) => d.data())
+          .sort((a, b) => (ordemJogo.get(a.gameId) ?? 1e9) - (ordemJogo.get(b.gameId) ?? 1e9) ||
+            nomeDe(a.userId).localeCompare(nomeDe(b.userId), "pt-BR"))
+          .map((p) => {
+            const j = jogos.get(p.gameId);
+            return {
+              "Participante": nomeDe(p.userId), "Rodada": j?.rodada ?? "", "Data/Hora": j ? dataDe(j.dataHora) : "",
+              "Jogo": descJogo(j), "Palpite": `${p.placarCasa} x ${p.placarFora}`,
+              "Resultado": j?.finalizado ? `${j.placarCasa} x ${j.placarFora}` : "",
+              "Pontos": j?.finalizado ? (Number(p.pontos) || 0) : "", "Tipo": tipoAcertoTexto(p, j)
+            };
+          }), [24, 8, 18, 34, 9, 10, 8, 13]);
+
+        if (perguntasSnap) {
+          addAba("Bônus", respostas
+            .sort((a, b) => (perguntas.get(a.perguntaId)?.texto || "").localeCompare(perguntas.get(b.perguntaId)?.texto || "", "pt-BR") ||
+              nomeDe(a.userId).localeCompare(nomeDe(b.userId), "pt-BR"))
+            .map((r) => ({
+              "Pergunta": perguntas.get(r.perguntaId)?.texto || "(pergunta excluída)",
+              "Participante": nomeDe(r.userId), "Resposta": r.resposta,
+              "Acertou": typeof r.pontos === "number" ? (r.acertou ? "Sim" : "Não") : "Não corrigida",
+              "Pontos": typeof r.pontos === "number" ? r.pontos : ""
+            })), [34, 24, 24, 14, 8]);
+        }
+
+        const hoje = new Date();
+        const pad = (n) => String(n).padStart(2, "0");
+        XLSX.writeFile(wb, `bolao-backup-${hoje.getFullYear()}-${pad(hoje.getMonth() + 1)}-${pad(hoje.getDate())}.xlsx`);
+        showGlobalMessage("Backup gerado. Confira a pasta de downloads.", "success");
+      } catch (err) {
+        console.error(err);
+        showGlobalMessage("Erro ao gerar o backup: " + err.message, "error");
+      } finally {
+        exportarBtn.disabled = false;
+        exportarBtn.textContent = textoOriginal;
+      }
     });
 
     // ---------- Expiração de sessão por inatividade ----------
