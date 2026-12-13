@@ -402,8 +402,8 @@
     width: 100%;
     height: 100%;
     object-fit: contain;
-    background: var(--card);
   }
+  .escudo.com-imagem { background: transparent !important; color: transparent; }
 
   .placar-input {
     width: 44px;
@@ -652,6 +652,17 @@
   .posicao-1 .posicao-cel { color: var(--gold); }
   .posicao-2 .posicao-cel { color: var(--silver); }
   .posicao-3 .posicao-cel { color: var(--bronze); }
+  .numero-podio {
+    display: inline-block;
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 800;
+    line-height: 1;
+    padding-bottom: 2px;
+    border-bottom: 4px solid currentColor;
+  }
+  .posicao-1 .numero-podio { font-size: 30px; color: #d9a20a; border-bottom-color: #e8b10c; }
+  .posicao-2 .numero-podio { font-size: 26px; color: #8a94a3; border-bottom-color: #a3acb9; }
+  .posicao-3 .numero-podio { font-size: 24px; color: #b06a2c; border-bottom-color: #c07a3e; }
 
   .nome-participante {
     font-size: 18px;
@@ -1429,7 +1440,7 @@
     function escudoHtml(nome) {
       const slug = slugTime(nome);
       return `<span class="escudo" style="background:${corTime(nome)}" aria-hidden="true">${escapeHtml(iniciaisTime(nome))}${
-        slug ? `<img src="escudos/${slug}.png" alt="" loading="lazy" onerror="this.remove()">` : ""
+        slug ? `<img src="escudos/${slug}.png" alt="" loading="lazy" onload="this.parentNode.classList.add('com-imagem')" onerror="this.remove()">` : ""
       }</span>`;
     }
 
@@ -1444,7 +1455,13 @@
       return !isNaN(dataHoraMs) && (dataHoraMs - Date.now()) > UMA_HORA_MS;
     }
 
-    const MEDALHAS = ["🥇", "🥈", "🥉"];
+    const MEDALHAS = ["🥇", "🥈", "🥉"]; // usadas no texto do WhatsApp
+
+    // Pódio no ranking: o número da posição maior, colorido (ouro, prata, bronze)
+    // e sublinhado.
+    function iconePodio(posicao) {
+      return `<span class="numero-podio" title="${posicao}º lugar">${posicao}º</span>`;
+    }
     const DIAS_SEMANA = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
     const MESES = [
       "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
@@ -2608,7 +2625,7 @@
         if (temMedalha) tr.classList.add(`posicao-${posicao}`);
         if (r.uid === currentUser.uid) tr.classList.add("linha-usuario");
 
-        const posicaoTexto = temMedalha ? MEDALHAS[posicao - 1] : `${posicao}º`;
+        const posicaoTexto = temMedalha ? iconePodio(posicao) : `${posicao}º`;
         const larguraBarra = Math.round((r.pontos / maxPontos) * 100);
         const bonusTexto = r.pontosBonus > 0 ? `<span class="pontos-bonus">(+${r.pontosBonus} bônus)</span>` : "";
 
