@@ -1455,7 +1455,6 @@
       return !isNaN(dataHoraMs) && (dataHoraMs - Date.now()) > UMA_HORA_MS;
     }
 
-    const MEDALHAS = ["🥇", "🥈", "🥉"]; // usadas no texto do WhatsApp
 
     // Pódio no ranking: o número da posição maior, colorido (ouro, prata, bronze)
     // e sublinhado.
@@ -2648,15 +2647,20 @@
     document.getElementById("whatsappBtn").addEventListener("click", () => {
       if (!rankingExibido.length) return;
       const filtro = rankingFiltro.value || "geral";
+      // Só caracteres simples: emojis "grandes" (medalhas, troféu) chegam
+      // quebrados (�) pelo link do WhatsApp em alguns aparelhos.
+      // *texto* = negrito e _texto_ = itálico no WhatsApp.
       const linhas = rankingExibido.map((r) => {
-        const medalha = r.posicao <= 3 && r.pontos > 0 ? MEDALHAS[r.posicao - 1] + " " : "";
-        return `${medalha}${r.posicao}º ${r.nome} — ${r.pontos} pts`;
+        const pts = `${r.pontos} pt${r.pontos === 1 ? "" : "s"}`;
+        return r.posicao <= 3 && r.pontos > 0
+          ? `*${r.posicao}º  ${r.nome}*  ·  ${pts}`
+          : `${r.posicao}º  ${r.nome}  ·  ${pts}`;
       });
       const link = new URL("index.html", window.location.href).href;
       const texto =
-        `🏆 *Boteco do Francis*\n${tituloRanking(filtro)}\n\n` +
+        `⚽ *BOTECO DO FRANCIS*\n_${tituloRanking(filtro)}_\n\n` +
         linhas.join("\n") +
-        `\n\nFaça seus palpites: ${link}`;
+        `\n\n──────────\nFaça seus palpites:\n${link}`;
       window.open("https://wa.me/?text=" + encodeURIComponent(texto), "_blank", "noopener");
     });
 
