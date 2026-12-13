@@ -1268,11 +1268,21 @@
       });
     }
 
-    function criarLinhaParticipanteAdmin(docId, data) {
-      const tr = document.createElement("tr");
-      const statusBadge = data.uid
+    // "Aguardando 1º login" enquanto a pessoa não entrou e trocou a senha provisória.
+    // Cadastros feitos direto no Firebase (sem esse campo) contam como "Já logou".
+    function jaLogou(data) {
+      return data.precisaTrocarSenha !== true;
+    }
+
+    function statusLoginHtml(data) {
+      return jaLogou(data)
         ? '<span class="badge ok">Já logou</span>'
         : '<span class="badge pending">Aguardando 1º login</span>';
+    }
+
+    function criarLinhaParticipanteAdmin(docId, data) {
+      const tr = document.createElement("tr");
+      const statusBadge = statusLoginHtml(data);
 
       tr.innerHTML = `
         <td>${escapeHtml(data.nome)}</td>
@@ -1288,9 +1298,7 @@
 
     function criarLinhaParticipante(docId, data, editing) {
       const tr = document.createElement("tr");
-      const statusBadge = data.uid
-        ? '<span class="badge ok">Já logou</span>'
-        : '<span class="badge pending">Aguardando 1º login</span>';
+      const statusBadge = statusLoginHtml(data);
 
       if (!editing) {
         tr.innerHTML = `
@@ -2671,7 +2679,7 @@
           .map(([uid, u]) => ({
             "Nome": u.nome || "", "Email": u.email || "",
             "Perfil": u.role === "admin" ? "Administrador" : "Participante",
-            "Já logou": u.uid ? "Sim" : "Não",
+            "Já logou": jaLogou(u) ? "Sim" : "Não",
             "Pago": pagamentosDisponivel ? (pagamentos.get(uid) ? "Sim" : "Não") : ""
           })), [28, 32, 14, 10, 8]);
 
