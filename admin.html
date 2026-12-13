@@ -10,14 +10,32 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #08080f;
-    --card: #0f0f1e;
-    --cyan: #00c8d4;
-    --gold: #FFD700;
-    --silver: #C0C0C0;
-    --bronze: #CD7F32;
-    --text: #e5e7eb;
-    --text-muted: #8b8b9e;
+    /* Tema claro inspirado no Sofascore */
+    --bg: #edf1f6;
+    --card: #ffffff;
+    --surface: #f5f7fa;
+    --input-bg: #ffffff;
+    --border: #d9dee7;
+    --border-soft: #eceff4;
+    --primary: #374df5;
+    --primary-hover: #2a3ed8;
+    --primary-soft: rgba(55, 77, 245, 0.08);
+    --primary-soft-2: rgba(55, 77, 245, 0.16);
+    --on-primary: #ffffff;
+    --text: #222226;
+    --text-strong: #121217;
+    --text-muted: #6b7385;
+    --success: #0e9f3a;
+    --success-soft: rgba(14, 159, 58, 0.12);
+    --danger: #e53935;
+    --danger-soft: rgba(229, 57, 53, 0.1);
+    --warning: #b57800;
+    --warning-soft: rgba(245, 166, 35, 0.16);
+    --gold: #c99400;
+    --silver: #8a94a3;
+    --bronze: #b06a2c;
+    --shadow: 0 1px 3px rgba(18, 18, 23, 0.08), 0 1px 2px rgba(18, 18, 23, 0.04);
+    --shadow-lg: 0 12px 32px rgba(18, 18, 23, 0.18);
   }
   * { box-sizing: border-box; }
   body {
@@ -28,25 +46,24 @@
     font-family: "Barlow Condensed", sans-serif;
   }
   header {
-    background: linear-gradient(135deg, #2d0b59 0%, #1a0a33 60%, #0c0820 100%);
-    padding: 22px 32px;
+    background: var(--primary);
+    padding: 18px 32px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    box-shadow: 0 4px 24px rgba(0,0,0,0.5);
-    border-bottom: 1px solid rgba(0, 200, 212, 0.25);
+    box-shadow: 0 2px 10px rgba(55, 77, 245, 0.3);
   }
   header h1 {
     margin: 0;
     font-size: 36px;
     font-weight: 800;
     letter-spacing: 0.5px;
-    color: #fff;
+    color: #ffffff;
   }
   .header-titles {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
   }
   .header-left {
     display: flex;
@@ -54,9 +71,12 @@
     gap: 16px;
   }
   .header-left .logo {
-    height: 52px;
-    width: 52px;
+    height: 56px;
+    width: 56px;
     object-fit: contain;
+    background: #ffffff;
+    border-radius: 50%;
+    padding: 4px;
   }
   .main-nav {
     display: flex;
@@ -64,16 +84,18 @@
   }
   .main-nav a {
     font-size: 14px;
-    color: var(--text-muted);
+    color: rgba(255, 255, 255, 0.75);
     text-decoration: none;
     font-weight: 500;
   }
   .main-nav a:hover {
-    color: var(--cyan);
+    color: #ffffff;
   }
   .main-nav a.active {
-    color: var(--cyan);
+    color: #ffffff;
     font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 4px;
   }
   .user-area {
     display: flex;
@@ -82,14 +104,14 @@
   }
   .user-area .user-info {
     font-size: 15px;
-    color: var(--text-muted);
+    color: rgba(255, 255, 255, 0.85);
   }
   button#logoutBtn {
     padding: 8px 18px;
-    border: 1px solid var(--cyan);
+    border: 1px solid rgba(255, 255, 255, 0.7);
     border-radius: 8px;
     background: transparent;
-    color: var(--cyan);
+    color: #ffffff;
     font-family: inherit;
     font-size: 14px;
     font-weight: 600;
@@ -97,8 +119,8 @@
     transition: background 0.15s ease, color 0.15s ease;
   }
   button#logoutBtn:hover {
-    background: var(--cyan);
-    color: #08080f;
+    background: #ffffff;
+    color: var(--primary);
   }
 
   main {
@@ -113,14 +135,14 @@
     min-height: 18px;
     font-weight: 600;
   }
-  #globalMessage.error { color: #f87171; }
-  #globalMessage.success { color: #34d399; }
+  #globalMessage.error { color: var(--danger); }
+  #globalMessage.success { color: var(--success); }
 
   .tabs {
     display: flex;
     gap: 8px;
     margin: 0 0 28px;
-    border-bottom: 1px solid rgba(255,255,255,0.08);
+    border-bottom: 1px solid var(--border-soft);
   }
   .tab-btn {
     padding: 10px 18px;
@@ -134,8 +156,8 @@
     border-bottom: 2px solid transparent;
   }
   .tab-btn.active {
-    color: var(--cyan);
-    border-bottom-color: var(--cyan);
+    color: var(--primary);
+    border-bottom-color: var(--primary);
   }
   .tab-panel { display: none; }
   .tab-panel.active { display: block; }
@@ -144,7 +166,7 @@
     background: var(--card);
     border-radius: 14px;
     padding: 24px;
-    box-shadow: 0 8px 20px rgba(0,0,0,0.35);
+    box-shadow: var(--shadow);
   }
 
   form.inline-form {
@@ -154,7 +176,7 @@
     align-items: end;
     margin-bottom: 24px;
     padding: 16px;
-    background: #15152a;
+    background: var(--surface);
     border-radius: 10px;
   }
   form.inline-form .field {
@@ -168,10 +190,10 @@
   }
   form.inline-form input {
     padding: 8px 10px;
-    border: 1px solid rgba(255,255,255,0.15);
+    border: 1px solid var(--border);
     border-radius: 6px;
-    background: #1b1b32;
-    color: #fff;
+    background: var(--input-bg);
+    color: var(--text-strong);
     font-size: 14px;
     font-family: inherit;
   }
@@ -179,8 +201,8 @@
     padding: 9px 16px;
     border: none;
     border-radius: 6px;
-    background: var(--cyan);
-    color: #08080f;
+    background: var(--primary);
+    color: var(--on-primary);
     font-size: 14px;
     font-weight: 700;
     cursor: pointer;
@@ -188,7 +210,7 @@
     font-family: inherit;
   }
   form.inline-form button:hover {
-    background: #2adde6;
+    background: var(--primary-hover);
   }
 
   table {
@@ -204,11 +226,11 @@
     font-size: 13px;
     text-transform: uppercase;
     letter-spacing: 0.5px;
-    border-bottom: 1px solid rgba(255,255,255,0.08);
+    border-bottom: 1px solid var(--border-soft);
   }
   table td {
     padding: 10px 12px;
-    border-bottom: 1px solid rgba(255,255,255,0.05);
+    border-bottom: 1px solid var(--border-soft);
     color: var(--text);
     vertical-align: middle;
   }
@@ -219,17 +241,17 @@
     font-size: 12px;
     font-weight: 600;
   }
-  .badge.ok { background: rgba(52,211,153,0.15); color: #34d399; }
-  .badge.pending { background: rgba(255,215,0,0.15); color: var(--gold); }
-  .badge.admin { background: rgba(0,200,212,0.15); color: var(--cyan); }
+  .badge.ok { background: var(--success-soft); color: var(--success); }
+  .badge.pending { background: var(--warning-soft); color: var(--gold); }
+  .badge.admin { background: var(--primary-soft); color: var(--primary); }
 
   .edit-input {
     width: 100%;
     padding: 6px 8px;
-    border: 1px solid rgba(255,255,255,0.15);
+    border: 1px solid var(--border);
     border-radius: 6px;
-    background: #15152a;
-    color: #fff;
+    background: var(--surface);
+    color: var(--text-strong);
     font-size: 14px;
     font-family: inherit;
   }
@@ -240,8 +262,8 @@
     padding: 6px 14px;
     border: none;
     border-radius: 6px;
-    background: var(--cyan);
-    color: #08080f;
+    background: var(--primary);
+    color: var(--on-primary);
     font-size: 13px;
     font-weight: 700;
     cursor: pointer;
@@ -251,10 +273,10 @@
   .edit-participante-btn:hover,
   .edit-jogo-btn:hover,
   .edit-palpite-btn:hover,
-  .save-edit-btn:hover { background: #2adde6; }
+  .save-edit-btn:hover { background: var(--primary-hover); }
   .cancel-edit-btn {
     padding: 6px 14px;
-    border: 1px solid rgba(255,255,255,0.2);
+    border: 1px solid var(--border);
     border-radius: 6px;
     background: transparent;
     color: var(--text-muted);
@@ -262,15 +284,15 @@
     cursor: pointer;
     font-family: inherit;
   }
-  .cancel-edit-btn:hover { background: rgba(255,255,255,0.08); }
+  .cancel-edit-btn:hover { background: var(--border-soft); }
 
   .placar-input {
     width: 48px;
     padding: 6px;
-    border: 1px solid rgba(255,255,255,0.15);
+    border: 1px solid var(--border);
     border-radius: 6px;
-    background: #15152a;
-    color: #fff;
+    background: var(--surface);
+    color: var(--text-strong);
     text-align: center;
     font-size: 14px;
     font-family: inherit;
@@ -279,10 +301,10 @@
   .delete-participante-btn,
   .delete-palpite-btn {
     padding: 6px 14px;
-    border: 1px solid #f87171;
+    border: 1px solid var(--danger);
     border-radius: 6px;
     background: transparent;
-    color: #f87171;
+    color: var(--danger);
     font-size: 13px;
     cursor: pointer;
     font-family: inherit;
@@ -290,7 +312,7 @@
   .delete-jogo-btn:hover,
   .delete-participante-btn:hover,
   .delete-palpite-btn:hover {
-    background: rgba(248,113,113,0.12);
+    background: var(--danger-soft);
   }
   .empty-msg {
     color: var(--text-muted);
@@ -300,7 +322,7 @@
   }
 
   .jogos-secao {
-    background: #15152a;
+    background: var(--surface);
     border-radius: 10px;
     margin-bottom: 14px;
     overflow: hidden;
@@ -311,7 +333,7 @@
     padding: 14px 16px;
     font-size: 15px;
     font-weight: 700;
-    color: #fff;
+    color: var(--text-strong);
     display: flex;
     align-items: center;
     gap: 10px;
@@ -320,7 +342,7 @@
   .jogos-secao summary::-webkit-details-marker { display: none; }
   .jogos-secao summary::before {
     content: "▸";
-    color: var(--cyan);
+    color: var(--primary);
     font-size: 13px;
     transition: transform 0.15s ease;
   }
@@ -334,6 +356,36 @@
   }
   .jogos-secao .jogos-secao-conteudo {
     padding: 0 16px 16px;
+  }
+
+  .escudo {
+    position: relative;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 800;
+    color: #ffffff;
+    vertical-align: middle;
+  }
+  .escudo img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: var(--card);
+  }
+  code.arquivo-escudo {
+    font-size: 13px;
+    background: var(--surface);
+    border: 1px solid var(--border-soft);
+    border-radius: 4px;
+    padding: 2px 6px;
+    user-select: all;
   }
 
   .table-scroll {
@@ -352,10 +404,10 @@
   }
   #panel-palpites select {
     padding: 8px 10px;
-    border: 1px solid rgba(255,255,255,0.15);
+    border: 1px solid var(--border);
     border-radius: 6px;
-    background: #1b1b32;
-    color: #fff;
+    background: var(--input-bg);
+    color: var(--text-strong);
     font-size: 14px;
     font-family: inherit;
     min-width: 220px;
@@ -370,7 +422,7 @@
       padding: 18px 16px;
     }
     .header-left { width: 100%; }
-    .header-left .logo { height: 40px; width: 40px; }
+    .header-left .logo { height: 44px; width: 44px; }
     header h1 { font-size: 26px; }
     .main-nav { flex-wrap: wrap; gap: 12px; }
     .user-area { width: 100%; justify-content: space-between; }
@@ -464,7 +516,7 @@
 
       <!-- JOGOS -->
       <div class="tab-panel" id="panel-jogos">
-        <div style="margin-bottom:20px; padding:16px; background:#15152a; border-radius:10px;">
+        <div style="margin-bottom:20px; padding:16px; background:var(--surface); border-radius:10px;">
           <p style="margin:0 0 10px; font-size:14px; color:var(--text-muted);">
             Importar jogos via planilha (.xlsx ou .xls): a primeira linha deve ter os cabeçalhos
             <strong>Casa</strong>, <strong>Visitante</strong>, <strong>Data</strong> (dd/mm/aaaa) e <strong>Hora</strong> (hh:mm).
@@ -472,7 +524,7 @@
           <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
             <input type="file" id="importJogosInput" accept=".xlsx,.xls">
             <button type="button" id="importJogosBtn"
-              style="padding:9px 16px; border:none; border-radius:6px; background:var(--cyan); color:#08080f; font-size:14px; font-weight:700; cursor:pointer; font-family:inherit; height:38px;">
+              style="padding:9px 16px; border:none; border-radius:6px; background:var(--primary); color:var(--on-primary); font-size:14px; font-weight:700; cursor:pointer; font-family:inherit; height:38px;">
               Importar planilha
             </button>
           </div>
@@ -501,15 +553,33 @@
           </label>
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
             <button type="button" id="excluirSelecionadosJogosBtn"
-              style="padding:9px 16px; border:none; border-radius:6px; background:#5b1a1a; color:#fff; font-size:14px; font-weight:700; cursor:pointer; font-family:inherit;">
+              style="padding:9px 16px; border:none; border-radius:6px; background:var(--card); color:var(--danger); border:1px solid var(--danger); font-size:14px; font-weight:700; cursor:pointer; font-family:inherit;">
               Excluir selecionados
             </button>
             <button type="button" id="excluirTodosJogosBtn"
-              style="padding:9px 16px; border:none; border-radius:6px; background:#7f1d1d; color:#fff; font-size:14px; font-weight:700; cursor:pointer; font-family:inherit;">
+              style="padding:9px 16px; border:none; border-radius:6px; background:var(--danger); color:#fff; font-size:14px; font-weight:700; cursor:pointer; font-family:inherit;">
               Excluir todos os jogos
             </button>
           </div>
         </div>
+
+        <details class="jogos-secao" id="secaoEscudos">
+          <summary>Escudos dos times <span class="contagem" id="contagemEscudos"></span></summary>
+          <div class="jogos-secao-conteudo">
+            <p style="margin:0 0 12px; font-size:14px; color:var(--text-muted);">
+              Envie a imagem de cada escudo para a pasta <strong>escudos</strong> do repositório no GitHub,
+              com o nome de arquivo indicado abaixo (formato PNG, de preferência quadrado e com fundo transparente).
+              Enquanto não houver imagem, aparece um círculo com as iniciais do time.
+            </p>
+            <div class="table-scroll">
+              <table>
+                <thead><tr><th></th><th>Time</th><th>Arquivo esperado</th><th>Situação</th></tr></thead>
+                <tbody id="listaEscudos"></tbody>
+              </table>
+            </div>
+            <div class="empty-msg" id="escudosEmptyMsg" style="display:none;">Cadastre jogos para ver a lista de times.</div>
+          </div>
+        </details>
 
         <details class="jogos-secao" id="secaoJogosProximos" open>
           <summary>Próximos jogos <span class="contagem" id="contagemJogosProximos"></span></summary>
@@ -580,7 +650,7 @@
             </div>
           </div>
           <button type="button" id="atualizarPalpitesBtn"
-            style="padding:9px 16px; border:none; border-radius:6px; background:var(--cyan); color:#08080f; font-size:14px; font-weight:700; cursor:pointer; font-family:inherit; height:38px;">
+            style="padding:9px 16px; border:none; border-radius:6px; background:var(--primary); color:var(--on-primary); font-size:14px; font-weight:700; cursor:pointer; font-family:inherit; height:38px;">
             Atualizar lista
           </button>
         </div>
@@ -1336,6 +1406,74 @@
       });
       docsFinalizados.forEach((docSnap) => {
         listaJogosFinalizados.appendChild(criarLinhaJogo(docSnap.id, docSnap.data(), false));
+      });
+
+      renderEscudos(docsOrdenados.map((d) => d.data()));
+    }
+
+    // ---------- Escudos ----------
+    // Mesma regra do participante.html: "São Paulo" → escudos/sao-paulo.png
+    function slugTime(nome) {
+      return String(nome ?? "")
+        .normalize("NFD").replace(/[̀-ͯ]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+    }
+
+    function iniciaisTime(nome) {
+      const palavras = String(nome ?? "").trim().split(/\s+/)
+        .filter((p) => p && !/^(de|da|do|das|dos|e|fc|ec|sc|ac)$/i.test(p));
+      if (palavras.length === 0) return "?";
+      if (palavras.length === 1) return palavras[0].slice(0, 3).toUpperCase();
+      return (palavras[0][0] + palavras[1][0]).toUpperCase();
+    }
+
+    function corTime(nome) {
+      let h = 0;
+      for (const ch of String(nome ?? "")) h = (h * 31 + ch.charCodeAt(0)) % 360;
+      return `hsl(${h}, 55%, 45%)`;
+    }
+
+    function renderEscudos(jogos) {
+      const lista = document.getElementById("listaEscudos");
+      const porSlug = new Map();
+      jogos.forEach((j) => {
+        [j.timeCasa, j.timeFora].forEach((nome) => {
+          const slug = slugTime(nome);
+          if (slug && !porSlug.has(slug)) porSlug.set(slug, nome);
+        });
+      });
+      const times = [...porSlug.entries()].sort((a, b) => a[1].localeCompare(b[1], "pt-BR"));
+
+      document.getElementById("escudosEmptyMsg").style.display = times.length === 0 ? "block" : "none";
+      lista.innerHTML = "";
+      let encontrados = 0;
+      const contagem = document.getElementById("contagemEscudos");
+      const atualizarContagem = () => { contagem.textContent = `(${encontrados} de ${times.length})`; };
+      atualizarContagem();
+
+      times.forEach(([slug, nome]) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><span class="escudo" style="background:${corTime(nome)}">${escapeHtml(iniciaisTime(nome))}</span></td>
+          <td>${escapeHtml(nome)}</td>
+          <td><code class="arquivo-escudo">escudos/${slug}.png</code></td>
+          <td><span class="badge pending">Verificando…</span></td>
+        `;
+        const img = new Image();
+        img.alt = "";
+        img.onload = () => {
+          tr.querySelector(".escudo").appendChild(img);
+          tr.lastElementChild.innerHTML = '<span class="badge ok">Encontrado</span>';
+          encontrados++;
+          atualizarContagem();
+        };
+        img.onerror = () => {
+          tr.lastElementChild.innerHTML = '<span class="badge pending">Faltando</span>';
+        };
+        img.src = `escudos/${slug}.png`;
+        lista.appendChild(tr);
       });
     }
 

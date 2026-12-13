@@ -10,14 +10,32 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #08080f;
-    --card: #0f0f1e;
-    --cyan: #00c8d4;
-    --gold: #FFD700;
-    --silver: #C0C0C0;
-    --bronze: #CD7F32;
-    --text: #e5e7eb;
-    --text-muted: #8b8b9e;
+    /* Tema claro inspirado no Sofascore */
+    --bg: #edf1f6;
+    --card: #ffffff;
+    --surface: #f5f7fa;
+    --input-bg: #ffffff;
+    --border: #d9dee7;
+    --border-soft: #eceff4;
+    --primary: #374df5;
+    --primary-hover: #2a3ed8;
+    --primary-soft: rgba(55, 77, 245, 0.08);
+    --primary-soft-2: rgba(55, 77, 245, 0.16);
+    --on-primary: #ffffff;
+    --text: #222226;
+    --text-strong: #121217;
+    --text-muted: #6b7385;
+    --success: #0e9f3a;
+    --success-soft: rgba(14, 159, 58, 0.12);
+    --danger: #e53935;
+    --danger-soft: rgba(229, 57, 53, 0.1);
+    --warning: #b57800;
+    --warning-soft: rgba(245, 166, 35, 0.16);
+    --gold: #c99400;
+    --silver: #8a94a3;
+    --bronze: #b06a2c;
+    --shadow: 0 1px 3px rgba(18, 18, 23, 0.08), 0 1px 2px rgba(18, 18, 23, 0.04);
+    --shadow-lg: 0 12px 32px rgba(18, 18, 23, 0.18);
   }
   * { box-sizing: border-box; }
   body {
@@ -28,25 +46,24 @@
     font-family: "Barlow Condensed", sans-serif;
   }
   header {
-    background: linear-gradient(135deg, #2d0b59 0%, #1a0a33 60%, #0c0820 100%);
-    padding: 22px 32px;
+    background: var(--primary);
+    padding: 18px 32px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    box-shadow: 0 4px 24px rgba(0,0,0,0.5);
-    border-bottom: 1px solid rgba(0, 200, 212, 0.25);
+    box-shadow: 0 2px 10px rgba(55, 77, 245, 0.3);
   }
   header h1 {
     margin: 0;
     font-size: 36px;
     font-weight: 800;
     letter-spacing: 0.5px;
-    color: #fff;
+    color: #ffffff;
   }
   .header-titles {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
   }
   .header-left {
     display: flex;
@@ -54,9 +71,12 @@
     gap: 16px;
   }
   .header-left .logo {
-    height: 52px;
-    width: 52px;
+    height: 56px;
+    width: 56px;
     object-fit: contain;
+    background: #ffffff;
+    border-radius: 50%;
+    padding: 4px;
   }
   .main-nav {
     display: flex;
@@ -64,16 +84,18 @@
   }
   .main-nav a {
     font-size: 14px;
-    color: var(--text-muted);
+    color: rgba(255, 255, 255, 0.75);
     text-decoration: none;
     font-weight: 500;
   }
   .main-nav a:hover {
-    color: var(--cyan);
+    color: #ffffff;
   }
   .main-nav a.active {
-    color: var(--cyan);
+    color: #ffffff;
     font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 4px;
   }
   .user-area {
     display: flex;
@@ -82,14 +104,14 @@
   }
   .user-area .user-info {
     font-size: 15px;
-    color: var(--text-muted);
+    color: rgba(255, 255, 255, 0.85);
   }
   button#logoutBtn {
     padding: 8px 18px;
-    border: 1px solid var(--cyan);
+    border: 1px solid rgba(255, 255, 255, 0.7);
     border-radius: 8px;
     background: transparent;
-    color: var(--cyan);
+    color: #ffffff;
     font-family: inherit;
     font-size: 14px;
     font-weight: 600;
@@ -97,8 +119,8 @@
     transition: background 0.15s ease, color 0.15s ease;
   }
   button#logoutBtn:hover {
-    background: var(--cyan);
-    color: #08080f;
+    background: #ffffff;
+    color: var(--primary);
   }
 
   main {
@@ -113,14 +135,14 @@
     min-height: 18px;
     font-weight: 600;
   }
-  #globalMessage.error { color: #f87171; }
-  #globalMessage.success { color: #34d399; }
+  #globalMessage.error { color: var(--danger); }
+  #globalMessage.success { color: var(--success); }
 
   .tabs {
     display: flex;
     gap: 8px;
     margin: 0 0 28px;
-    border-bottom: 1px solid rgba(255,255,255,0.08);
+    border-bottom: 1px solid var(--border-soft);
   }
   .tab-btn {
     padding: 10px 18px;
@@ -134,8 +156,8 @@
     border-bottom: 2px solid transparent;
   }
   .tab-btn.active {
-    color: var(--cyan);
-    border-bottom-color: var(--cyan);
+    color: var(--primary);
+    border-bottom-color: var(--primary);
   }
   .tab-panel { display: none; }
   .tab-panel.active { display: block; }
@@ -143,8 +165,8 @@
   /* ---------- Navegação de dia (calendário) ---------- */
   .rodada-arrow {
     background: var(--card);
-    border: 1px solid rgba(255,255,255,0.1);
-    color: var(--cyan);
+    border: 1px solid var(--border);
+    color: var(--primary);
     width: 40px;
     height: 40px;
     border-radius: 8px;
@@ -153,7 +175,7 @@
     cursor: pointer;
     transition: background 0.15s ease;
   }
-  .rodada-arrow:hover { background: rgba(0,200,212,0.12); }
+  .rodada-arrow:hover { background: var(--primary-soft); }
   .rodada-arrow:disabled { opacity: 0.3; cursor: not-allowed; }
 
   .rodada-nav {
@@ -169,8 +191,8 @@
   }
   .seletor-data-btn {
     background: var(--card);
-    color: #fff;
-    border: 1px solid rgba(255,255,255,0.1);
+    color: var(--text-strong);
+    border: 1px solid var(--border);
     border-radius: 8px;
     padding: 9px 16px;
     font-family: inherit;
@@ -179,7 +201,7 @@
     cursor: pointer;
     text-transform: capitalize;
   }
-  .seletor-data-btn:hover { background: #15152a; }
+  .seletor-data-btn:hover { background: var(--surface); }
 
   .calendario-popover {
     position: absolute;
@@ -188,10 +210,10 @@
     transform: translateX(-50%);
     width: 280px;
     background: var(--card);
-    border: 1px solid rgba(255,255,255,0.1);
+    border: 1px solid var(--border);
     border-radius: 14px;
     padding: 16px;
-    box-shadow: 0 12px 28px rgba(0,0,0,0.45);
+    box-shadow: var(--shadow-lg);
     z-index: 20;
   }
   .calendario-header {
@@ -204,7 +226,7 @@
   .calendario-header span {
     font-size: 17px;
     font-weight: 700;
-    color: #fff;
+    color: var(--text-strong);
     min-width: 150px;
     text-align: center;
     text-transform: capitalize;
@@ -238,102 +260,138 @@
   }
   .calendario-dia.vazio { visibility: hidden; }
   .calendario-dia.tem-jogo {
-    background: rgba(0,200,212,0.15);
-    color: var(--cyan);
+    background: var(--primary-soft);
+    color: var(--primary);
     font-weight: 700;
     cursor: pointer;
   }
-  .calendario-dia.tem-jogo:hover { background: rgba(0,200,212,0.28); }
+  .calendario-dia.tem-jogo:hover { background: var(--primary-soft-2); }
   .calendario-dia.hoje { box-shadow: inset 0 0 0 1px var(--gold); }
   .calendario-dia.selecionado {
-    background: var(--cyan);
-    color: #08080f;
+    background: var(--primary);
+    color: var(--on-primary);
   }
 
-  /* ---------- Cards de jogo (compactos) ---------- */
-  .jogo-card {
+  /* ---------- Lista de jogos (estilo placar: hora | times | placar) ---------- */
+  #listaJogosDia:not(:empty) {
     background: var(--card);
     border-radius: 12px;
-    padding: 12px 18px;
-    margin-bottom: 8px;
-    box-shadow: 0 4px 14px rgba(0,0,0,0.3);
-    border-left: 4px solid transparent;
+    box-shadow: var(--shadow);
+    overflow: hidden;
   }
-  .jogo-card.aberto { border-left-color: var(--cyan); }
-  .jogo-card.fechado {
-    border-left-color: var(--text-muted);
-    opacity: 0.94;
-    cursor: pointer;
+  .jogo-card {
+    display: flex;
+    align-items: stretch;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border-soft);
     transition: background 0.15s ease;
   }
-  .jogo-card.fechado:hover { background: #15152a; }
+  .jogo-card:last-child { border-bottom: none; }
+  .jogo-card.fechado { cursor: pointer; }
+  .jogo-card.fechado:hover { background: var(--surface); }
 
-  .jogo-linha-principal {
+  .jogo-tempo {
+    width: 64px;
+    flex-shrink: 0;
     display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 10px 16px;
+    justify-content: center;
+    gap: 2px;
+    padding-right: 12px;
+    margin-right: 14px;
+    border-right: 1px solid var(--border-soft);
+    text-align: center;
   }
-  .confronto-info {
-    display: flex;
-    align-items: baseline;
-    gap: 12px;
-    flex-wrap: wrap;
+  .jogo-hora {
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .jogo-status {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    line-height: 1.1;
+  }
+  .jogo-status.aberto { color: var(--primary); font-weight: 700; }
+
+  .jogo-times {
     flex: 1;
     min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
   }
-  .confronto {
-    font-size: 17px;
-    font-weight: 700;
-    color: #fff;
-    white-space: nowrap;
-  }
-  .confronto .vs {
-    color: var(--text-muted);
-    font-weight: 500;
-    margin: 0 7px;
-    font-size: 14px;
-  }
-  .jogo-datahora-compacta {
-    font-size: 12px;
-    color: var(--text-muted);
-    white-space: nowrap;
-  }
-  .resultado-compacto {
-    font-size: 18px;
-    font-weight: 800;
-    color: var(--gold);
-    white-space: nowrap;
-  }
-  .status-pill {
-    font-size: 10px;
-    padding: 3px 9px;
-    border-radius: 999px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-    white-space: nowrap;
-  }
-  .status-pill.aberto { background: rgba(0,200,212,0.15); color: var(--cyan); }
-  .status-pill.fechado { background: rgba(139,139,158,0.18); color: var(--text-muted); }
-
-  .palpite-form {
+  .time-linha {
     display: flex;
     align-items: center;
     gap: 10px;
-    margin-top: 10px;
+    min-height: 26px;
   }
+  .time-nome {
+    flex: 1;
+    min-width: 0;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text-strong);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .time-placar {
+    min-width: 22px;
+    text-align: right;
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--text-strong);
+  }
+  .time-linha.vencedor .time-nome,
+  .time-linha.vencedor .time-placar { font-weight: 800; }
+  .time-linha.perdedor .time-nome,
+  .time-linha.perdedor .time-placar { color: var(--text-muted); }
+  .time-placar.vazio { color: var(--text-muted); }
+
+  /* Escudo: imagem de escudos/<nome-do-time>.png; se não existir, fica o círculo com as iniciais */
+  .escudo {
+    position: relative;
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: 0.2px;
+  }
+  .escudo img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: var(--card);
+  }
+
   .placar-input {
-    width: 48px;
-    padding: 6px;
-    border: 1px solid rgba(255,255,255,0.15);
-    border-radius: 8px;
-    background: #15152a;
-    color: #fff;
+    width: 44px;
+    padding: 3px 4px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--text-strong);
     text-align: center;
     font-size: 15px;
     font-family: inherit;
+  }
+  .placar-input:focus {
+    outline: none;
+    border-color: var(--primary);
+    background: var(--card);
   }
   .placar-input:disabled { opacity: 0.6; cursor: not-allowed; }
 
@@ -349,7 +407,7 @@
     display: none;
     position: fixed;
     inset: 0;
-    background: rgba(0,0,0,0.6);
+    background: rgba(18, 18, 23, 0.45);
     z-index: 1000;
     align-items: center;
     justify-content: center;
@@ -358,13 +416,13 @@
   .modal-overlay.active { display: flex; }
   .modal-box {
     background: var(--card);
-    border: 1px solid rgba(255,255,255,0.1);
+    border: 1px solid var(--border);
     border-radius: 14px;
     max-width: 560px;
     width: 100%;
     max-height: 80vh;
     overflow-y: auto;
-    box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    box-shadow: var(--shadow-lg);
     padding: 24px;
   }
   .modal-header {
@@ -374,7 +432,7 @@
     gap: 16px;
     margin-bottom: 18px;
     padding-bottom: 16px;
-    border-bottom: 1px solid rgba(255,255,255,0.08);
+    border-bottom: 1px solid var(--border-soft);
   }
   .modal-titulo-bloco { min-width: 0; }
   .modal-titulo {
@@ -387,12 +445,12 @@
   .modal-confronto {
     font-size: 19px;
     font-weight: 700;
-    color: #fff;
+    color: var(--text-strong);
   }
   .modal-resultado {
     font-size: 24px;
     font-weight: 800;
-    color: var(--cyan);
+    color: var(--primary);
     white-space: nowrap;
   }
   .modal-close {
@@ -405,7 +463,7 @@
     padding: 0;
     margin-left: 4px;
   }
-  .modal-close:hover { color: #fff; }
+  .modal-close:hover { color: var(--text-strong); }
 
   table.modal-table {
     width: 100%;
@@ -420,13 +478,13 @@
     font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.5px;
-    border-bottom: 1px solid rgba(255,255,255,0.08);
+    border-bottom: 1px solid var(--border-soft);
   }
   table.modal-table td {
     padding: 9px 10px;
-    border-bottom: 1px solid rgba(255,255,255,0.05);
+    border-bottom: 1px solid var(--border-soft);
   }
-  tr.linha-usuario td { background: rgba(0,200,212,0.08); }
+  tr.linha-usuario td { background: var(--primary-soft); }
   .tipo-acerto {
     font-size: 11px;
     font-weight: 700;
@@ -436,9 +494,9 @@
     letter-spacing: 0.3px;
     white-space: nowrap;
   }
-  .tipo-acerto.exato { background: rgba(255, 180, 0, 0.2); color: #FFC247; }
-  .tipo-acerto.resultado { background: rgba(52, 211, 153, 0.18); color: #34d399; }
-  .tipo-acerto.errou { background: rgba(255,255,255,0.07); color: var(--text-muted); }
+  .tipo-acerto.exato { background: var(--warning-soft); color: var(--warning); }
+  .tipo-acerto.resultado { background: var(--success-soft); color: var(--success); }
+  .tipo-acerto.errou { background: var(--border-soft); color: var(--text-muted); }
 
   /* ---------- Ranking (reaproveitado de ranking.html) ---------- */
   .stats-row {
@@ -451,8 +509,8 @@
     background: var(--card);
     border-radius: 14px;
     padding: 20px 22px;
-    border-top: 3px solid var(--cyan);
-    box-shadow: 0 8px 20px rgba(0,0,0,0.35);
+    border-top: 3px solid var(--primary);
+    box-shadow: var(--shadow);
   }
   .stat-card.lider {
     border-top-color: var(--gold);
@@ -467,7 +525,7 @@
   .stat-card .stat-value {
     font-size: 32px;
     font-weight: 700;
-    color: var(--cyan);
+    color: var(--primary);
   }
   .stat-card.lider .stat-value {
     color: var(--gold);
@@ -483,13 +541,13 @@
     background: var(--card);
     border-radius: 14px;
     padding: 24px;
-    box-shadow: 0 8px 20px rgba(0,0,0,0.35);
+    box-shadow: var(--shadow);
   }
   .ranking-card h2 {
     margin: 0 0 18px;
     font-size: 20px;
     font-weight: 600;
-    color: #fff;
+    color: var(--text-strong);
   }
 
   table.ranking-table {
@@ -505,16 +563,16 @@
     font-size: 13px;
     text-transform: uppercase;
     letter-spacing: 0.5px;
-    border-bottom: 1px solid rgba(255,255,255,0.08);
+    border-bottom: 1px solid var(--border-soft);
   }
   table.ranking-table td {
     padding: 12px;
-    border-bottom: 1px solid rgba(255,255,255,0.05);
+    border-bottom: 1px solid var(--border-soft);
     vertical-align: middle;
   }
-  tr.posicao-1 td { background: rgba(255, 215, 0, 0.08); }
-  tr.posicao-2 td { background: rgba(192, 192, 192, 0.08); }
-  tr.posicao-3 td { background: rgba(205, 127, 50, 0.08); }
+  tr.posicao-1 td { background: rgba(201, 148, 0, 0.08); }
+  tr.posicao-2 td { background: rgba(138, 148, 163, 0.1); }
+  tr.posicao-3 td { background: rgba(176, 106, 44, 0.08); }
 
   .posicao-cel {
     font-size: 20px;
@@ -528,7 +586,7 @@
   .nome-participante {
     font-size: 18px;
     font-weight: 600;
-    color: #fff;
+    color: var(--text-strong);
   }
 
   .pontos-col {
@@ -537,21 +595,21 @@
   .pontos-valor {
     font-size: 15px;
     font-weight: 700;
-    color: var(--cyan);
+    color: var(--primary);
     margin-bottom: 4px;
   }
   tr.posicao-1 .pontos-valor { color: var(--gold); }
   .barra-bg {
     width: 100%;
     height: 8px;
-    background: rgba(255,255,255,0.08);
+    background: var(--border-soft);
     border-radius: 999px;
     overflow: hidden;
   }
   .barra-fill {
     height: 100%;
     border-radius: 999px;
-    background: linear-gradient(90deg, var(--cyan), var(--gold));
+    background: linear-gradient(90deg, var(--primary), #7d8dff);
   }
 
   .acertos-num {
@@ -574,7 +632,7 @@
       padding: 18px 16px;
     }
     .header-left { width: 100%; }
-    .header-left .logo { height: 40px; width: 40px; }
+    .header-left .logo { height: 44px; width: 44px; }
     header h1 { font-size: 26px; }
     .main-nav { flex-wrap: wrap; gap: 12px; }
     .user-area { width: 100%; justify-content: space-between; }
@@ -602,10 +660,9 @@
     .rodada-arrow { width: 36px; height: 36px; font-size: 16px; }
     .calendario-dia { font-size: 13px; }
 
-    .jogo-card { padding: 10px 14px; }
-    .confronto { font-size: 15px; white-space: normal; }
-    .confronto .vs { margin: 0 5px; }
-    .jogo-linha-principal { gap: 8px 12px; }
+    .jogo-card { padding: 10px 12px; }
+    .jogo-tempo { width: 54px; padding-right: 10px; margin-right: 10px; }
+    .time-nome { font-size: 15px; }
 
     .stats-row { gap: 12px; }
     .stat-card { padding: 16px 18px; }
@@ -805,6 +862,44 @@
       const dt = typeof value?.toDate === "function" ? value.toDate() : new Date(value);
       if (isNaN(dt.getTime())) return String(value);
       return dt.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+    }
+
+    function formatHora(value) {
+      const dt = typeof value?.toDate === "function" ? value.toDate() : new Date(value);
+      if (isNaN(dt.getTime())) return "-";
+      return dt.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    // ---------- Escudos ----------
+    // O escudo de cada time é a imagem escudos/<nome-do-time>.png no GitHub.
+    // Ex.: "São Paulo" → escudos/sao-paulo.png. Sem imagem, mostra as iniciais.
+    function slugTime(nome) {
+      return String(nome ?? "")
+        .normalize("NFD").replace(/[̀-ͯ]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+    }
+
+    function iniciaisTime(nome) {
+      const palavras = String(nome ?? "").trim().split(/\s+/)
+        .filter((p) => p && !/^(de|da|do|das|dos|e|fc|ec|sc|ac)$/i.test(p));
+      if (palavras.length === 0) return "?";
+      if (palavras.length === 1) return palavras[0].slice(0, 3).toUpperCase();
+      return (palavras[0][0] + palavras[1][0]).toUpperCase();
+    }
+
+    function corTime(nome) {
+      let h = 0;
+      for (const ch of String(nome ?? "")) h = (h * 31 + ch.charCodeAt(0)) % 360;
+      return `hsl(${h}, 55%, 45%)`;
+    }
+
+    function escudoHtml(nome) {
+      const slug = slugTime(nome);
+      return `<span class="escudo" style="background:${corTime(nome)}" aria-hidden="true">${escapeHtml(iniciaisTime(nome))}${
+        slug ? `<img src="escudos/${slug}.png" alt="" loading="lazy" onerror="this.remove()">` : ""
+      }</span>`;
     }
 
     function getDataHoraMs(value) {
@@ -1156,18 +1251,26 @@
       if (aberto) {
         const meuPalpite = await getPalpite(gameId);
 
+        const inputPlacar = (attr, valor) =>
+          `<input type="number" min="0" max="99" step="1" inputmode="numeric" class="placar-input" ${attr}
+             aria-label="Gols" value="${valor === undefined || valor === null ? "" : escapeHtml(valor)}">`;
+
         card.innerHTML = `
-          <div class="jogo-linha-principal">
-            <div class="confronto-info">
-              <span class="confronto">${escapeHtml(data.timeCasa)}<span class="vs">x</span>${escapeHtml(data.timeFora)}</span>
-              <span class="jogo-datahora-compacta">${formatDataHora(data.dataHora)}</span>
-            </div>
-            <span class="status-pill aberto">Aberto</span>
+          <div class="jogo-tempo">
+            <span class="jogo-hora">${formatHora(data.dataHora)}</span>
+            <span class="jogo-status aberto">Aberto</span>
           </div>
-          <div class="palpite-form">
-            <input type="number" min="0" max="99" step="1" inputmode="numeric" class="placar-input" data-casa value="${meuPalpite ? escapeHtml(meuPalpite.placarCasa) : ""}">
-            <span class="vs">x</span>
-            <input type="number" min="0" max="99" step="1" inputmode="numeric" class="placar-input" data-fora value="${meuPalpite ? escapeHtml(meuPalpite.placarFora) : ""}">
+          <div class="jogo-times">
+            <div class="time-linha">
+              ${escudoHtml(data.timeCasa)}
+              <span class="time-nome">${escapeHtml(data.timeCasa)}</span>
+              ${inputPlacar("data-casa", meuPalpite?.placarCasa)}
+            </div>
+            <div class="time-linha">
+              ${escudoHtml(data.timeFora)}
+              <span class="time-nome">${escapeHtml(data.timeFora)}</span>
+              ${inputPlacar("data-fora", meuPalpite?.placarFora)}
+            </div>
           </div>
         `;
 
@@ -1253,29 +1356,41 @@
         });
       } else {
         const jaComecou = getDataHoraMs(data.dataHora) <= Date.now();
-        let resultadoTexto = "";
         let statusTexto;
+        if (data.finalizado) statusTexto = "Fim";
+        else if (jaComecou) statusTexto = "Em jogo";
+        else statusTexto = "Fechado"; // falta 1h ou menos: palpites fechados
+
+        // Vencedor em negrito, perdedor apagado (empate: os dois normais).
+        let classeCasa = "", classeFora = "";
         if (data.finalizado) {
-          resultadoTexto = `${escapeHtml(data.placarCasa)} - ${escapeHtml(data.placarFora)}`;
-          statusTexto = "Encerrado";
-        } else if (jaComecou) {
-          resultadoTexto = "Aguardando";
-          statusTexto = "Em andamento";
-        } else {
-          // Falta 1h ou menos: palpites fechados, mas o jogo ainda não começou.
-          statusTexto = "Palpites fechados";
+          const c = Number(data.placarCasa), f = Number(data.placarFora);
+          if (c > f) { classeCasa = "vencedor"; classeFora = "perdedor"; }
+          else if (f > c) { classeCasa = "perdedor"; classeFora = "vencedor"; }
         }
+        const placarHtml = (valor) => data.finalizado
+          ? `<span class="time-placar">${escapeHtml(valor)}</span>`
+          : `<span class="time-placar vazio">-</span>`;
 
         card.innerHTML = `
-          <div class="jogo-linha-principal">
-            <div class="confronto-info">
-              <span class="confronto">${escapeHtml(data.timeCasa)}<span class="vs">x</span>${escapeHtml(data.timeFora)}</span>
-              <span class="jogo-datahora-compacta">${formatDataHora(data.dataHora)}</span>
+          <div class="jogo-tempo">
+            <span class="jogo-hora">${formatHora(data.dataHora)}</span>
+            <span class="jogo-status">${statusTexto}</span>
+          </div>
+          <div class="jogo-times">
+            <div class="time-linha ${classeCasa}">
+              ${escudoHtml(data.timeCasa)}
+              <span class="time-nome">${escapeHtml(data.timeCasa)}</span>
+              ${placarHtml(data.placarCasa)}
             </div>
-            ${resultadoTexto ? `<span class="resultado-compacto">${resultadoTexto}</span>` : ""}
-            <span class="status-pill fechado">${statusTexto}</span>
+            <div class="time-linha ${classeFora}">
+              ${escudoHtml(data.timeFora)}
+              <span class="time-nome">${escapeHtml(data.timeFora)}</span>
+              ${placarHtml(data.placarFora)}
+            </div>
           </div>
         `;
+        card.title = "Ver os palpites deste jogo";
 
         card.addEventListener("click", () => abrirModalPalpites(gameId, data));
       }
