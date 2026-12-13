@@ -874,9 +874,22 @@
       userInfo.textContent = nomeExibido;
       marcarLinkAtivo();
 
-      participantesNomes = await loadParticipantesNomes();
-      await loadJogosEDias();
-      await carregarRanking();
+      try {
+        participantesNomes = await loadParticipantesNomes();
+        await loadJogosEDias();
+      } catch (err) {
+        console.error(err);
+        showGlobalMessage("Erro ao carregar os jogos: " + err.message, "error");
+      }
+
+      try {
+        await carregarRanking();
+      } catch (err) {
+        console.error(err);
+        const rankingEmptyMsg = document.getElementById("rankingEmptyMsg");
+        rankingEmptyMsg.style.display = "block";
+        rankingEmptyMsg.textContent = "Erro ao carregar o ranking: " + err.message;
+      }
     });
 
     function marcarLinkAtivo() {
@@ -937,8 +950,15 @@
     // ---------- Palpites por jogo ----------
     async function getPalpite(gameId) {
       const palpiteId = `${currentUser.uid}_${gameId}`;
-      const snap = await getDoc(doc(db, "palpites", palpiteId));
-      return snap.exists() ? snap.data() : null;
+      try {
+        const snap = await getDoc(doc(db, "palpites", palpiteId));
+        return snap.exists() ? snap.data() : null;
+      } catch (err) {
+        // Se a leitura falhar, mostra o jogo com os campos vazios em vez de
+        // deixar a lista do dia inteira em branco.
+        console.error(err);
+        return null;
+      }
     }
 
     async function getTodosPalpites(gameId) {
@@ -1318,28 +1338,32 @@
         });
       });
 
-      const palpitesSnap = await getDocs(collection(db, "palpites"));
-      palpitesSnap.forEach((docSnap) => {
-        const palpite = docSnap.data();
-        const uid = palpite.userId;
-        if (!uid) return;
+      // As regras do Firestore não deixam o participante listar a coleção
+      // "palpites" inteira (ele não pode ver palpites de jogos ainda abertos).
+      // Por isso buscamos os palpites jogo a jogo, só dos jogos finalizados —
+      // que são os únicos que valem pontos.
+      const jogosFinalizadosIds = allJogos.filter((j) => j.data.finalizado).map((j) => j.id);
+      const palpitesSnaps = await Promise.all(
+        jogosFinalizadosIds.map((gameId) => getTodosPalpites(gameId))
+      );
 
-        if (!participantesPorUid.has(uid)) {
-          return;
-        }
+      palpitesSnaps.forEach((palpitesSnap) => {
+        palpitesSnap.forEach((docSnap) => {
+          const palpite = docSnap.data();
+          const uid = palpite.userId;
+          if (!uid || !participantesPorUid.has(uid)) return;
 
-        const stats = participantesPorUid.get(uid);
-        stats.pontos += Number(palpite.pontos) || 0;
-        if (palpite.acertoExato) stats.acertosExatos += 1;
-        if (palpite.acertoResultado) stats.acertosResultado += 1;
+          const stats = participantesPorUid.get(uid);
+          stats.pontos += Number(palpite.pontos) || 0;
+          if (palpite.acertoExato) stats.acertosExatos += 1;
+          if (palpite.acertoResultado) stats.acertosResultado += 1;
+        });
       });
-
-      const jogosFinalizadosSnap = await getDocs(query(collection(db, "jogos"), where("finalizado", "==", true)));
 
       const ranking = Array.from(participantesPorUid.values())
         .sort((a, b) => b.pontos - a.pontos);
 
-      renderStats(participantesPorUid.size, jogosFinalizadosSnap.size, ranking);
+      renderStats(participantesPorUid.size, jogosFinalizadosIds.length, ranking);
       renderRanking(ranking);
     }
 
