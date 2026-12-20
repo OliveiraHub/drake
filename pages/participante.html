@@ -1330,29 +1330,26 @@
       onAuthStateChanged,
       signOut
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import {
-      getFirestore,
-      doc,
-      getDoc,
-      setDoc,
-      collection,
-      getDocs,
-      query,
-      where
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     // Código compartilhado entre as páginas (pasta js/)
-    import { auth, db } from "../js/config/firebase.js";
+    import { auth } from "../js/config/firebase.js";
     import { UMA_HORA_MS } from "../js/config/constants.js";
     import { escapeHtml } from "../js/core/dom.js";
     import { formatDataHora, formatHora, getDataHoraMs } from "../js/core/date.js";
     import { criarMensagemGlobal } from "../js/core/notifications.js";
     import { irParaLogin, iniciarSessao, marcarLinkAtivo } from "../js/core/session.js";
-    import { CATEGORIAS, CATEGORIAS_EXATAS, CATEGORIAS_RESULTADO, categoriaDoPalpite,
-             calcularPontuacaoPalpite, badgeCategoria } from "../js/features/scoring.js";
+    import { CATEGORIAS, categoriaDoPalpite, calcularPontuacaoPalpite, badgeCategoria } from "../js/features/scoring.js";
     import { TIMES_DO_CORACAO, slugTime, corTime, escudoHtml } from "../js/features/teams.js";
     import { montarRanking } from "../js/features/ranking.js";
     import { ROTAS } from "../js/config/constants.js";
+    // Serviços: todo acesso ao banco de dados passa por eles (js/services/)
+    import "../js/services/firebase-backend.js";
+    import { buscarUsuario, listarUsuarios } from "../js/services/usuarios.js";
+    import { listarPerfis, salvarPerfil } from "../js/services/perfis.js";
+    import { meusPalpites as lerMeusPalpites, buscarPalpite, palpitesDoJogo, salvarPalpite } from "../js/services/palpites.js";
+    import { listarJogos } from "../js/services/jogos.js";
+    import { listarPerguntas, minhasRespostas as lerMinhasRespostas, respostasDaPergunta, salvarResposta } from "../js/services/bonus.js";
+    import { lerResumoRanking, decodificarResumo } from "../js/services/resumo.js";
 
     const userInfo = document.getElementById("userInfo");
     const logoutBtn = document.getElementById("logoutBtn");
@@ -1431,9 +1428,8 @@
 
       let nomeExibido = user.email;
       try {
-        const userDocSnap = await getDoc(doc(db, "users", user.uid));
-        if (userDocSnap.exists()) {
-          const userData = userDocSnap.data();
+        const userData = await buscarUsuario(user.uid);
+        if (userData) {
           if (userData.nome) {
             nomeExibido = userData.nome;
           }
@@ -1488,12 +1484,9 @@
     // ---------- Participantes (nomes por uid) ----------
     let usuariosDocs = []; // [{ id, data }] — lido uma vez e reaproveitado pelo ranking
     async function loadParticipantesNomes() {
-      const usersRef = collection(db, "users");
-      const snapshot = await getDocs(usersRef);
-      usuariosDocs = snapshot.docs.map((d) => ({ id: d.id, data: d.data() }));
+      usuariosDocs = await listarUsuarios();
       const map = new Map();
-      snapshot.forEach((docSnap) => {
-        const data = docSnap.data();
+      usuariosDocs.forEach(({ data }) => {
         if (data.uid) {
           map.set(data.uid, data.nome || data.email || "Participante");
         }
@@ -1540,9 +1533,7 @@
 
     async function loadPerfis() {
       try {
-        const snap = await getDocs(collection(db, "perfis"));
-        perfis = new Map();
-        snap.forEach((d) => perfis.set(d.id, d.data()));
+        perfis = await listarPerfis();
       } catch (err) {
         // Regras novas ainda não publicadas: segue sem perfis.
         console.warn("Perfis indisponíveis:", err);
@@ -1673,11 +1664,10 @@
       e.preventDefault();
       const apelido = document.getElementById("perfilApelido").value.trim().slice(0, 20);
       const time = document.getElementById("perfilTime").value.trim().slice(0, 30);
-      const dados = { apelido, time, foto: perfilFotoEdicao };
       const botao = document.getElementById("perfilSalvarBtn");
       botao.disabled = true;
       try {
-        await setDoc(doc(db, "perfis", currentUser.uid), dados);
+        const dados = await salvarPerfil(currentUser.uid, { apelido, time, foto: perfilFotoEdicao });
         perfis.set(currentUser.uid, dados);
         const nome = apelido || nomeOriginal(currentUser.uid);
         participantesNomes.set(currentUser.uid, nome);
@@ -1706,12 +1696,7 @@
     // Todos os palpites do usuário logado numa única consulta (em vez de um por jogo).
     async function loadMeusPalpites() {
       try {
-        const snap = await getDocs(query(collection(db, "palpites"), where("userId", "==", currentUser.uid)));
-        meusPalpites = new Map();
-        snap.forEach((d) => {
-          const p = d.data();
-          meusPalpites.set(p.gameId, { placarCasa: p.placarCasa, placarFora: p.placarFora });
-        });
+        meusPalpites = await lerMeusPalpites(currentUser.uid);
         meusPalpitesCarregados = true;
       } catch (err) {
         console.error(err);
@@ -1721,10 +1706,8 @@
 
     async function getPalpite(gameId) {
       if (meusPalpitesCarregados) return meusPalpites.get(gameId) || null;
-      const palpiteId = `${currentUser.uid}_${gameId}`;
       try {
-        const snap = await getDoc(doc(db, "palpites", palpiteId));
-        return snap.exists() ? snap.data() : null;
+        return await buscarPalpite(currentUser.uid, gameId);
       } catch (err) {
         // Se a leitura falhar, mostra o jogo com os campos vazios em vez de
         // deixar a lista do dia inteira em branco.
@@ -1733,11 +1716,6 @@
       }
     }
 
-    async function getTodosPalpites(gameId) {
-      const palpitesRef = collection(db, "palpites");
-      const q = query(palpitesRef, where("gameId", "==", gameId));
-      return getDocs(q);
-    }
 
     // ---------- Dias ----------
     const prevDiaBtn = document.getElementById("prevDiaBtn");
@@ -1781,10 +1759,7 @@
     });
 
     async function loadJogosEDias() {
-      const snapshot = await getDocs(collection(db, "jogos"));
-      allJogos = snapshot.docs
-        .map((d) => ({ id: d.id, data: d.data() }))
-        .sort((a, b) => getDataHoraMs(a.data.dataHora) - getDataHoraMs(b.data.dataHora));
+      allJogos = await listarJogos();
 
       diasDisponiveis = Array.from(
         new Set(allJogos.map((j) => getDataKey(j.data.dataHora)).filter((k) => k !== null))
@@ -2079,13 +2054,7 @@
           salvando = true;
           mostrarEstado("salvando");
           try {
-            const palpiteId = `${currentUser.uid}_${gameId}`;
-            await setDoc(doc(db, "palpites", palpiteId), {
-              userId: currentUser.uid,
-              gameId,
-              placarCasa,
-              placarFora
-            });
+            await salvarPalpite(currentUser.uid, gameId, placarCasa, placarFora);
             ultimoSalvo = chave;
             meusPalpites.set(gameId, { placarCasa, placarFora });
             atualizarEstadoDigitado(); // "Salvo", ou "Salvando" se já mudaram de novo
@@ -2211,7 +2180,7 @@
       const doResumo = data.finalizado && palpitesResumoPorJogo?.get(gameId);
       const docsPalpites = doResumo
         ? doResumo
-        : (await getTodosPalpites(gameId)).docs.map((d) => d.data());
+        : await palpitesDoJogo(gameId);
       const linhas = [];
       docsPalpites.forEach((pd) => {
         linhas.push({
@@ -2279,39 +2248,18 @@
       // 1º: ranking pronto, gravado pelo admin (1 leitura só).
       let resumo = null;
       try {
-        const snap = await getDoc(doc(db, "resumo", "ranking"));
-        if (snap.exists()) resumo = snap.data();
+        resumo = await lerResumoRanking();
       } catch (err) {
         console.warn("Ranking pronto indisponível, calculando pelo jeito antigo:", err);
       }
 
       if (resumo) {
-        const palpites = [];
-        palpitesResumoPorJogo = new Map();
-        Object.entries(resumo.palpites || {}).forEach(([gameId, porUsuario]) => {
-          const lista = [];
-          Object.entries(porUsuario || {}).forEach(([userId, v]) => {
-            const [placarCasa, placarFora, pontos, cat] = v;
-            const palpite = { userId, gameId, placarCasa, placarFora, pontos,
-              acertoExato: cat === 2 || CATEGORIAS_EXATAS.includes(cat),
-              acertoResultado: cat === 1 || CATEGORIAS_RESULTADO.includes(cat) };
-            palpites.push(palpite);
-            lista.push(palpite);
-          });
-          palpitesResumoPorJogo.set(gameId, lista);
-        });
-
-        const respostasBonus = [];
-        const perguntasNoResumo = new Set(Object.keys(resumo.bonus || {}));
-        Object.entries(resumo.bonus || {}).forEach(([perguntaId, porUsuario]) => {
-          Object.entries(porUsuario || {}).forEach(([userId, [resposta, pontos]]) => {
-            respostasBonus.push({ userId, perguntaId, resposta, ...(typeof pontos === "number" ? { pontos } : {}) });
-          });
-        });
+        const { palpites, palpitesPorJogo, respostasBonus, perguntasNoResumo } = decodificarResumo(resumo);
+        palpitesResumoPorJogo = palpitesPorJogo;
         // Pergunta que encerrou depois do último cálculo: busca só ela.
         const faltando = bonusPerguntas.filter((q) => bonusFechado(q) && !perguntasNoResumo.has(q.id));
-        const extras = await Promise.all(faltando.map((q) => getRespostasBonus(q.id).catch(() => null)));
-        extras.forEach((snap) => snap && snap.forEach((d) => respostasBonus.push(d.data())));
+        const extras = await Promise.all(faltando.map((q) => respostasDaPergunta(q.id).catch(() => [])));
+        extras.forEach((lista) => respostasBonus.push(...lista));
 
         dadosRanking = { usuarios, palpites, respostasBonus };
         preencherFiltroRanking();
@@ -2327,20 +2275,14 @@
       // "palpites" inteira (ele não pode ver palpites de jogos ainda abertos).
       // Por isso buscamos os palpites jogo a jogo, só dos jogos finalizados —
       // que são os únicos que valem pontos.
-      const palpitesSnaps = await Promise.all(
-        jogosFinalizadosIds.map((gameId) => getTodosPalpites(gameId))
-      );
-      const palpites = [];
-      palpitesSnaps.forEach((snap) => snap.forEach((d) => palpites.push(d.data())));
+      const palpites = (await Promise.all(jogosFinalizadosIds.map((gameId) => palpitesDoJogo(gameId)))).flat();
 
       // Bônus: só perguntas com prazo encerrado (antes disso as respostas são secretas).
-      const respostasSnaps = await Promise.all(
+      const respostasBonus = (await Promise.all(
         bonusPerguntas.filter(bonusFechado).map((p) =>
-          getRespostasBonus(p.id).catch((err) => { console.error(err); return null; })
+          respostasDaPergunta(p.id).catch((err) => { console.error(err); return []; })
         )
-      );
-      const respostasBonus = [];
-      respostasSnaps.forEach((snap) => snap && snap.forEach((d) => respostasBonus.push(d.data())));
+      )).flat();
 
       dadosRanking = { usuarios, palpites, respostasBonus };
 
@@ -2538,15 +2480,9 @@
       return !(p.prazoMs > Date.now());
     }
 
-    function getRespostasBonus(perguntaId) {
-      return getDocs(query(collection(db, "bonusRespostas"), where("perguntaId", "==", perguntaId)));
-    }
-
     async function loadBonus() {
       try {
-        const snap = await getDocs(collection(db, "bonusPerguntas"));
-        bonusPerguntas = snap.docs
-          .map((d) => ({ id: d.id, ...d.data(), prazoMs: getDataHoraMs(d.data().prazo) }))
+        bonusPerguntas = (await listarPerguntas())
           // Abertas primeiro (prazo mais próximo no topo), depois as encerradas (mais recentes no topo).
           .sort((a, b) => {
             const fa = bonusFechado(a), fb = bonusFechado(b);
@@ -2554,11 +2490,7 @@
             return fa ? b.prazoMs - a.prazoMs : a.prazoMs - b.prazoMs;
           });
 
-        const minhas = await getDocs(
-          query(collection(db, "bonusRespostas"), where("userId", "==", currentUser.uid))
-        );
-        minhasRespostas = new Map();
-        minhas.forEach((d) => minhasRespostas.set(d.data().perguntaId, d.data()));
+        minhasRespostas = await lerMinhasRespostas(currentUser.uid);
         bonusDisponivel = true;
       } catch (err) {
         // Provavelmente as regras novas do Firestore ainda não foram publicadas.
@@ -2655,8 +2587,7 @@
             }
             botao.disabled = true;
             try {
-              const dados = { userId: currentUser.uid, perguntaId: p.id, resposta };
-              await setDoc(doc(db, "bonusRespostas", `${currentUser.uid}_${p.id}`), dados);
+              const dados = await salvarResposta(currentUser.uid, p.id, resposta);
               minhasRespostas.set(p.id, dados);
               status.innerHTML = `Resposta salva: <strong>${escapeHtml(resposta)}</strong>`;
               card.classList.remove("pendente");
@@ -2680,9 +2611,7 @@
             botao.disabled = true;
             destino.textContent = "Carregando...";
             try {
-              const snap = await getRespostasBonus(p.id);
-              const linhas = [];
-              snap.forEach((d) => linhas.push(d.data()));
+              const linhas = await respostasDaPergunta(p.id);
               linhas.sort((a, b) =>
                 (participantesNomes.get(a.userId) || "").localeCompare(participantesNomes.get(b.userId) || "", "pt-BR"));
               destino.innerHTML = linhas.length === 0

@@ -24,6 +24,15 @@ js/
   features/scoring.js      REGRA DE PONTUAÇÃO (11 categorias)
   features/teams.js        Times do coração, escudos, iniciais e cores
   features/ranking.js      Classificação e desempate
+  services/                Todo acesso ao banco de dados (Firestore) passa por aqui
+    backend.js             Conector trocável (Firebase de verdade ou banco de mentira nos testes)
+    firebase-backend.js    Liga o conector ao Firestore (importado pelas páginas)
+    usuarios.js            users
+    perfis.js              perfis (apelido, time, foto)
+    palpites.js            palpites ("<uid>_<jogo>")
+    jogos.js               jogos (leitura)
+    bonus.js               bonusPerguntas e bonusRespostas
+    resumo.js              resumo/ranking (ranking pronto)
 escudos/                   Escudos dos times: escudos/<nome-sem-acento>.png
 tests/                     Testes automáticos
 firestore.rules            Regras de segurança (colar no Console do Firebase)
@@ -45,5 +54,9 @@ Precisa do Node.js instalado. Na pasta do projeto:
 node --test tests/
 ```
 
-Confere a pontuação (todas as 11 categorias), o ranking/desempate e os escudos
-dos times do perfil. Rode sempre que mexer em `js/features/`.
+Confere a pontuação (todas as 11 categorias), o ranking/desempate, os escudos
+dos times do perfil e os serviços (com um banco de mentira, sem internet).
+Rode sempre que mexer em `js/`.
+
+Situação dos serviços: a página do participante já usa só os serviços.
+O painel do admin ainda acessa o Firestore direto (próximas etapas).
