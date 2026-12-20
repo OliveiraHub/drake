@@ -1,0 +1,179 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Bloqueia o jogo para palpites se já tiver resultado lançado
+    // ou se faltar 1h ou menos para o início.
+    function jogoBloqueadoParaPalpite(gameId) {
+      let jogo = get(/databases/$(database)/documents/jogos/$(gameId)).data;
+      return jogo.finalizado == true ||
+        jogo.dataHora <= request.time + duration.value(1, 'h');
+    }
+
+    // NOVO: placar tem que ser inteiro entre 0 e 99.
+    // Impede gravar texto/HTML no placar (XSS) ou valores absurdos.
+    function placarValido(v) {
+      return v is int && v >= 0 && v <= 99;
+    }
+
+    // NOVO: o participante só pode gravar estes 4 campos no palpite.
+    // Impede que ele mesmo grave pontos/acertoExato/acertoResultado.
+    function palpiteDoParticipanteValido() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['userId', 'gameId', 'placarCasa', 'placarFora'])
+        && d.gameId is string
+        && placarValido(d.placarCasa)
+        && placarValido(d.placarFora);
+    }
+
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+
+      // O próprio usuário pode marcar que já trocou a senha provisória.
+      // ALTERADO: em vez de comparar campo a campo, exige que a ÚNICA
+      // alteração seja precisaTrocarSenha (impede também adicionar campos novos).
+      allow update: if isSignedIn()
+        && request.auth.uid == userId
+        && resource.data.precisaTrocarSenha == true
+        && request.resource.data.precisaTrocarSenha == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['precisaTrocarSenha']);
+    }
+
+    match /jogos/{gameId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /palpites/{palpiteId} {
+      // ALTERADO: "resource == null" libera consultar um palpite que ainda
+      // não existe (o app faz isso para saber se o participante já palpitou).
+      // Sem isso o Firestore nega e a página do participante fica em branco.
+      allow read: if isSignedIn() && (
+        resource == null ||
+        resource.data.userId == request.auth.uid ||
+        isAdmin() ||
+        jogoBloqueadoParaPalpite(resource.data.gameId)
+      );
+
+      // ALTERADO: + palpiteDoParticipanteValido()
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && palpiteId == (request.auth.uid + '_' + request.resource.data.gameId)
+        && palpiteDoParticipanteValido()
+        && !jogoBloqueadoParaPalpite(request.resource.data.gameId);
+
+      // ALTERADO: + palpiteDoParticipanteValido()
+      allow update: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.gameId == resource.data.gameId
+        && palpiteDoParticipanteValido()
+        && !jogoBloqueadoParaPalpite(resource.data.gameId);
+
+      // Admin grava pontos/acertoExato/acertoResultado ao lançar o resultado do jogo
+      // e pode corrigir o placar de um palpite.
+      // ALTERADO: + placar e pontos com tipo válido.
+      allow update: if isAdmin()
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.gameId == resource.data.gameId
+        && placarValido(request.resource.data.placarCasa)
+        && placarValido(request.resource.data.placarFora)
+        && request.resource.data.get('pontos', 0) is int;
+
+      allow delete: if isAdmin();
+    }
+
+    // ---------- NOVO: Bônus ----------
+    // O prazo da pergunta já passou?
+    function bonusFechado(perguntaId) {
+      return get(/databases/$(database)/documents/bonusPerguntas/$(perguntaId)).data.prazo <= request.time;
+    }
+
+    // O participante só grava estes 3 campos; resposta de 1 a 60 caracteres.
+    function respostaBonusValida(respostaId) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['userId', 'perguntaId', 'resposta'])
+        && d.userId == request.auth.uid
+        && d.perguntaId is string
+        && respostaId == (request.auth.uid + '_' + d.perguntaId)
+        && d.resposta is string
+        && d.resposta.size() >= 1 && d.resposta.size() <= 60
+        && exists(/databases/$(database)/documents/bonusPerguntas/$(d.perguntaId))
+        && !bonusFechado(d.perguntaId);
+    }
+
+    match /bonusPerguntas/{perguntaId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /bonusRespostas/{respostaId} {
+      // Cada um vê a própria resposta; as dos outros só depois do prazo.
+      allow read: if isSignedIn() && (
+        resource == null ||
+        resource.data.userId == request.auth.uid ||
+        isAdmin() ||
+        bonusFechado(resource.data.perguntaId)
+      );
+
+      allow create: if isSignedIn() && respostaBonusValida(respostaId);
+
+      allow update: if isSignedIn()
+        && resource.data.userId == request.auth.uid
+        && resource.data.perguntaId == request.resource.data.perguntaId
+        && respostaBonusValida(respostaId);
+
+      // Admin corrige: só pode mudar acertou/pontos, nunca a resposta.
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['acertou', 'pontos'])
+        && request.resource.data.acertou is bool
+        && request.resource.data.pontos is int;
+
+      allow delete: if isAdmin();
+    }
+
+    // ---------- NOVO: Ranking pronto ----------
+    // O admin grava o ranking calculado num único documento; os participantes
+    // leem só ele (economiza leituras do plano gratuito).
+    match /resumo/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // ---------- NOVO: Perfil (apelido, foto e time do coração) ----------
+    // Cada um edita só o próprio. Foto: JPEG pequeno em base64 (até ~60 mil caracteres).
+    match /perfis/{userId} {
+      allow read: if isSignedIn();
+
+      allow create, update: if isSignedIn()
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['apelido', 'time', 'foto'])
+        && request.resource.data.apelido is string
+        && request.resource.data.apelido.size() <= 20
+        && request.resource.data.time is string
+        && request.resource.data.time.size() <= 30
+        && request.resource.data.foto is string
+        && request.resource.data.foto.size() <= 60000
+        && (request.resource.data.foto == ''
+            || request.resource.data.foto.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'));
+
+      allow delete: if isAdmin() || (isSignedIn() && request.auth.uid == userId);
+    }
+
+    // ---------- NOVO: Controle de pagamento (só o admin vê e altera) ----------
+    match /pagamentos/{userId} {
+      allow read, write: if isAdmin();
+    }
+  }
+}

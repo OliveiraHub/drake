@@ -1,0 +1,2813 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Boteco do Francis</title>
+<link rel="icon" type="image/png" href="../logo-256.png">
+<link rel="manifest" href="../manifest.json">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<meta name="theme-color" content="#374df5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Boteco do Francis">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* Tema claro inspirado no Sofascore */
+    --bg: #edf1f6;
+    --card: #ffffff;
+    --surface: #f5f7fa;
+    --input-bg: #ffffff;
+    --border: #d9dee7;
+    --border-soft: #eceff4;
+    --primary: #374df5;
+    --primary-hover: #2a3ed8;
+    --primary-soft: rgba(55, 77, 245, 0.08);
+    --primary-soft-2: rgba(55, 77, 245, 0.16);
+    --on-primary: #ffffff;
+    --text: #222226;
+    --text-strong: #121217;
+    --text-muted: #6b7385;
+    --success: #0e9f3a;
+    --success-soft: rgba(14, 159, 58, 0.12);
+    --danger: #e53935;
+    --danger-soft: rgba(229, 57, 53, 0.1);
+    --warning: #b57800;
+    --warning-soft: rgba(245, 166, 35, 0.16);
+    --gold: #c99400;
+    --silver: #8a94a3;
+    --bronze: #b06a2c;
+    --shadow: 0 1px 3px rgba(18, 18, 23, 0.08), 0 1px 2px rgba(18, 18, 23, 0.04);
+    --shadow-lg: 0 12px 32px rgba(18, 18, 23, 0.18);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Barlow Condensed", sans-serif;
+  }
+  header {
+    background: var(--primary);
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 2px 10px rgba(55, 77, 245, 0.3);
+  }
+  header h1 {
+    margin: 0;
+    line-height: 1.1;
+    text-wrap: balance;
+    font-size: 36px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    color: #ffffff;
+  }
+  .header-titles {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .header-left .logo {
+    height: 72px;
+    width: 72px;
+    object-fit: contain;
+    background: #ffffff;
+    border-radius: 50%;
+    padding: 4px;
+  }
+  .main-nav {
+    display: flex;
+    gap: 16px;
+  }
+  .main-nav a {
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.75);
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .main-nav a:hover {
+    color: #ffffff;
+  }
+  .main-nav a.active {
+    color: #ffffff;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .user-area {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .user-area .user-info {
+    font-size: 15px;
+    color: rgba(255, 255, 255, 0.85);
+  }
+  button#logoutBtn {
+    padding: 8px 18px;
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    border-radius: 8px;
+    background: transparent;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  button#logoutBtn:hover {
+    background: #ffffff;
+    color: var(--primary);
+  }
+
+  main {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 32px 24px 60px;
+  }
+
+  #globalMessage {
+    margin-bottom: 16px;
+    font-size: 14px;
+    min-height: 18px;
+    font-weight: 600;
+  }
+  #globalMessage.error { color: var(--danger); }
+  #globalMessage.success { color: var(--success); }
+
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin: 0 0 28px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .tab-btn {
+    padding: 10px 18px;
+    border: none;
+    background: none;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+  }
+  .tab-btn.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ---------- Navegação de dia (calendário) ---------- */
+  .rodada-arrow {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--primary);
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  .rodada-arrow:hover { background: var(--primary-soft); }
+  .rodada-arrow:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  .rodada-nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .seletor-data-wrapper {
+    position: relative;
+  }
+  .seletor-data-btn {
+    background: var(--card);
+    color: var(--text-strong);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 16px;
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+    text-transform: capitalize;
+  }
+  .seletor-data-btn:hover { background: var(--surface); }
+
+  .calendario-popover {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: 280px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    box-shadow: var(--shadow-lg);
+    z-index: 20;
+  }
+  .calendario-header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin-bottom: 14px;
+  }
+  .calendario-header span {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text-strong);
+    min-width: 150px;
+    text-align: center;
+    text-transform: capitalize;
+  }
+  .calendario-dias-semana {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .calendario-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+  }
+  .calendario-dia {
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 14px;
+    cursor: default;
+  }
+  .calendario-dia.vazio { visibility: hidden; }
+  .calendario-dia.tem-jogo {
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .calendario-dia.tem-jogo:hover { background: var(--primary-soft-2); }
+  .calendario-dia.hoje { box-shadow: inset 0 0 0 1px var(--gold); }
+  .calendario-dia.selecionado {
+    background: var(--primary);
+    color: var(--on-primary);
+  }
+
+  /* ---------- Lista de jogos (estilo placar: hora | times | placar) ---------- */
+  #listaJogosDia:not(:empty) {
+    background: var(--card);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .jogo-card {
+    display: flex;
+    align-items: stretch;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border-soft);
+    transition: background 0.15s ease;
+  }
+  .jogo-card:last-child { border-bottom: none; }
+  .rodada-titulo {
+    padding: 8px 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border-soft);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .jogo-card.fechado { cursor: pointer; }
+  .jogo-card.fechado:hover { background: var(--surface); }
+
+  .jogo-tempo {
+    width: 64px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding-right: 12px;
+    margin-right: 14px;
+    border-right: 1px solid var(--border-soft);
+    text-align: center;
+  }
+  .jogo-hora {
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .jogo-status {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    line-height: 1.1;
+  }
+  .jogo-status.aberto { color: var(--primary); font-weight: 700; }
+  .jogo-status.pendente { color: var(--warning); font-weight: 800; }
+  .jogo-prazo {
+    margin-top: 2px;
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .jogo-prazo::before { content: "⏱ "; }
+  .jogo-prazo.urgente { color: var(--danger); font-weight: 700; }
+  .jogo-card.pendente { box-shadow: inset 3px 0 0 var(--warning); }
+
+  .jogo-times {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+  }
+  .time-linha {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 26px;
+  }
+  .time-nome {
+    flex: 1;
+    min-width: 0;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text-strong);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .time-placar {
+    min-width: 22px;
+    text-align: right;
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--text-strong);
+  }
+  .time-linha.vencedor .time-nome,
+  .time-linha.vencedor .time-placar { font-weight: 800; }
+  .time-linha.perdedor .time-nome,
+  .time-linha.perdedor .time-placar { color: var(--text-muted); }
+  .time-placar.vazio { color: var(--text-muted); }
+
+  /* Escudo: imagem de escudos/<nome-do-time>.png; se não existir, fica o círculo com as iniciais */
+  .escudo {
+    position: relative;
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: 0.2px;
+  }
+  .escudo img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .escudo.com-imagem { background: transparent !important; color: transparent; }
+
+  .placar-input {
+    width: 44px;
+    padding: 3px 4px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--text-strong);
+    text-align: center;
+    font-size: 15px;
+    font-family: inherit;
+  }
+  .placar-input:focus {
+    outline: none;
+    border-color: var(--primary);
+    background: var(--card);
+  }
+  .placar-input:disabled { opacity: 0.6; cursor: not-allowed; }
+  .jogo-card.salvo .placar-input { border-color: var(--success); }
+
+  /* Situação do palpite: salvo / salvando / falta um placar */
+  .palpite-estado {
+    width: 46px;
+    flex-shrink: 0;
+    margin-left: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.1;
+    text-align: center;
+    color: var(--text-muted);
+  }
+  .palpite-estado .icone {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 800;
+  }
+  .palpite-estado.salvo { color: var(--success); }
+  .palpite-estado.salvo .icone { background: var(--success); color: #fff; }
+  .palpite-estado.salvando .icone {
+    border: 2px solid var(--border);
+    border-top-color: var(--primary);
+    animation: girar 0.8s linear infinite;
+  }
+  .palpite-estado.incompleto, .palpite-estado.apagado { color: var(--warning); }
+  .palpite-estado.incompleto .icone, .palpite-estado.apagado .icone { background: var(--warning); color: #fff; }
+  .palpite-estado.erro { color: var(--danger); }
+  .palpite-estado.erro .icone { background: var(--danger); color: #fff; }
+  @keyframes girar { to { transform: rotate(360deg); } }
+
+  .empty-msg {
+    color: var(--text-muted);
+    font-size: 15px;
+    padding: 16px 0;
+    text-align: center;
+  }
+
+  /* ---------- Modal de palpites ---------- */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(18, 18, 23, 0.45);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    max-width: 560px;
+    width: 100%;
+    max-height: 80vh;
+    overflow-y: auto;
+    box-shadow: var(--shadow-lg);
+    padding: 24px;
+  }
+  .modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 18px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .modal-titulo-bloco { min-width: 0; }
+  .modal-titulo {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+  .modal-confronto {
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--text-strong);
+  }
+  .modal-resultado {
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--primary);
+    white-space: nowrap;
+  }
+  .modal-close {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 26px;
+    cursor: pointer;
+    line-height: 1;
+    padding: 0;
+    margin-left: 4px;
+  }
+  .modal-close:hover { color: var(--text-strong); }
+
+  table.modal-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  table.modal-table th {
+    text-align: left;
+    padding: 7px 10px;
+    color: var(--text-muted);
+    font-weight: 500;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  table.modal-table td {
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  tr.linha-usuario td { background: var(--primary-soft); }
+  .tipo-acerto {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+  }
+  .regras-desc { margin-top: 4px; font-size: 14px; color: var(--text-muted); line-height: 1.35; }
+  .regras-exemplo { font-size: 14px; color: var(--text-muted); white-space: nowrap; }
+  .tipo-acerto.exato { background: var(--warning-soft); color: var(--warning); }
+  .tipo-acerto.resultado { background: var(--success-soft); color: var(--success); }
+  .tipo-acerto.errou { background: var(--border-soft); color: var(--text-muted); }
+
+  /* ---------- Ranking (reaproveitado de ranking.html) ---------- */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 18px;
+    margin-bottom: 36px;
+  }
+  .stat-card {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 20px 22px;
+    border-top: 3px solid var(--primary);
+    box-shadow: var(--shadow);
+  }
+  .stat-card.lider {
+    border-top-color: var(--gold);
+  }
+  .stat-card .stat-label {
+    font-size: 14px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+  .stat-card .stat-value {
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--primary);
+  }
+  .stat-card.lider .stat-value {
+    color: var(--gold);
+    font-size: 24px;
+  }
+  .stat-card .stat-sub {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  .ranking-card {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 24px;
+    box-shadow: var(--shadow);
+  }
+  .ranking-card h2 {
+    margin: 0 0 18px;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text-strong);
+  }
+
+  table.ranking-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 16px;
+  }
+  table.ranking-table th {
+    text-align: left;
+    padding: 10px 12px;
+    color: var(--text-muted);
+    font-weight: 500;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  table.ranking-table td {
+    padding: 12px;
+    border-bottom: 1px solid var(--border-soft);
+    vertical-align: middle;
+  }
+  tr.posicao-1 td { background: rgba(201, 148, 0, 0.08); }
+  tr.posicao-2 td { background: rgba(138, 148, 163, 0.1); }
+  tr.posicao-3 td { background: rgba(176, 106, 44, 0.08); }
+
+  .posicao-cel {
+    font-size: 20px;
+    font-weight: 700;
+    width: 50px;
+  }
+  .posicao-1 .posicao-cel { color: var(--gold); }
+  .posicao-2 .posicao-cel { color: var(--silver); }
+  .posicao-3 .posicao-cel { color: var(--bronze); }
+  .numero-podio {
+    display: inline-block;
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 800;
+    line-height: 1;
+    padding-bottom: 2px;
+    border-bottom: 4px solid currentColor;
+  }
+  .posicao-1 .numero-podio { font-size: 30px; color: #d9a20a; border-bottom-color: #e8b10c; }
+  .posicao-2 .numero-podio { font-size: 26px; color: #8a94a3; border-bottom-color: #a3acb9; }
+  .posicao-3 .numero-podio { font-size: 24px; color: #b06a2c; border-bottom-color: #c07a3e; }
+
+  .nome-participante {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text-strong);
+  }
+
+  .pontos-col {
+    min-width: 180px;
+  }
+  .pontos-valor {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 4px;
+  }
+  tr.posicao-1 .pontos-valor { color: var(--gold); }
+  .barra-bg {
+    width: 100%;
+    height: 8px;
+    background: var(--border-soft);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .barra-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--primary), #7d8dff);
+  }
+
+  .acertos-num {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .table-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* ---------- Abas: contador de pendências ---------- */
+  .tab-badge {
+    display: inline-block;
+    min-width: 18px;
+    padding: 1px 6px;
+    margin-left: 4px;
+    border-radius: 999px;
+    background: var(--warning);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 16px;
+    text-align: center;
+    vertical-align: 2px;
+  }
+  .tab-badge[hidden] { display: none; }
+
+  /* ---------- Aviso de palpites pendentes ---------- */
+  .aviso-pendentes {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px 16px;
+    margin-bottom: 20px;
+    border-radius: 12px;
+    background: var(--warning-soft);
+    border: 1px solid rgba(245, 166, 35, 0.35);
+    color: var(--text-strong);
+    font-size: 15px;
+  }
+  .aviso-pendentes[hidden] { display: none; }
+  .aviso-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+  .aviso-btn {
+    padding: 7px 14px;
+    border: none;
+    border-radius: 8px;
+    background: var(--primary);
+    color: var(--on-primary);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .aviso-btn:hover { background: var(--primary-hover); }
+  .aviso-btn.secundario {
+    background: var(--card);
+    color: var(--primary);
+    border: 1px solid var(--primary);
+  }
+  .aviso-btn[hidden] { display: none; }
+
+  /* ---------- Ranking: cabeçalho, filtro e WhatsApp ---------- */
+  .ranking-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+  .ranking-card-header h2 { margin: 0 !important; }
+  .ranking-controles { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ranking-controles select {
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--card);
+    color: var(--text-strong);
+    font-family: inherit;
+    font-size: 14px;
+  }
+  .whatsapp-btn {
+    padding: 7px 14px;
+    border: none;
+    border-radius: 8px;
+    background: #1fa855;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .whatsapp-btn:hover { background: #178a45; }
+  .ranking-dica {
+    margin: 0 0 12px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .nome-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    text-align: left;
+  }
+  .nome-btn:hover { color: var(--primary); text-decoration: underline; }
+  .pontos-bonus {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+    margin-left: 4px;
+  }
+
+  /* ---------- Histórico ---------- */
+  .historico-placar { color: var(--text-muted); font-size: 13px; }
+  #historicoBonus h3 {
+    margin: 20px 0 8px;
+    font-size: 15px;
+    color: var(--text-strong);
+  }
+
+  /* ---------- Bônus ---------- */
+  .texto-intro {
+    margin: 0 0 18px;
+    color: var(--text-muted);
+    font-size: 15px;
+  }
+  .bonus-card {
+    background: var(--card);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    padding: 16px 18px;
+    margin-bottom: 12px;
+  }
+  .bonus-card.pendente { box-shadow: var(--shadow), inset 3px 0 0 var(--warning); }
+  .bonus-topo {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .bonus-texto {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-strong);
+  }
+  .bonus-pontos {
+    flex-shrink: 0;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-weight: 800;
+    font-size: 14px;
+  }
+  .bonus-prazo {
+    margin: 4px 0 12px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .bonus-form { display: flex; gap: 8px; flex-wrap: wrap; }
+  .bonus-form select,
+  .bonus-form input {
+    flex: 1;
+    min-width: 180px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--card);
+    color: var(--text-strong);
+    font-family: inherit;
+    font-size: 15px;
+  }
+  .bonus-form button {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 8px;
+    background: var(--primary);
+    color: var(--on-primary);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .bonus-form button:disabled { opacity: 0.6; cursor: not-allowed; }
+  .bonus-status {
+    margin-top: 8px;
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+  .bonus-status strong { color: var(--text-strong); }
+  .bonus-acertou { color: var(--success); font-weight: 700; }
+  .bonus-errou { color: var(--danger); font-weight: 700; }
+  .link-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    margin-top: 10px;
+    color: var(--primary);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .link-btn:hover { text-decoration: underline; }
+  .bonus-todas {
+    margin-top: 10px;
+    font-size: 14px;
+  }
+  .bonus-todas ul { margin: 0; padding-left: 18px; }
+  .bonus-todas li { margin: 3px 0; }
+
+  /* ---------- Regras ---------- */
+  .regras-card {
+    background: var(--card);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    padding: 24px;
+    font-size: 16px;
+    line-height: 1.45;
+  }
+  .regras-card h2 { margin: 0 0 8px; font-size: 22px; color: var(--text-strong); }
+  .regras-card h3 { margin: 22px 0 8px; font-size: 18px; color: var(--text-strong); }
+  .regras-card ul { margin: 0; padding-left: 20px; }
+  .regras-card li { margin: 5px 0; }
+  table.regras-tabela {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+  }
+  table.regras-tabela th,
+  table.regras-tabela td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  table.regras-tabela th {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  /* ---------- Perfil: avatar, botão do topo e modal ---------- */
+  .avatar {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    overflow: hidden;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    vertical-align: middle;
+  }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .avatar.grande { width: 88px; height: 88px; font-size: 30px; }
+  .perfil-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 12px 4px 4px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .perfil-btn:hover { background: rgba(255, 255, 255, 0.22); }
+  .perfil-btn .avatar { width: 30px; height: 30px; border: 2px solid #ffffff; }
+  .nome-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .nome-btn .escudo { width: 18px; height: 18px; font-size: 7px; }
+  .nome-com-avatar { display: inline-flex; align-items: center; gap: 8px; }
+  .nome-bloco { display: inline-flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+  .nome-cadastro {
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--text-muted);
+  }
+  .nome-btn:hover .nome-cadastro { text-decoration: none; }
+  .perfil-form { display: flex; flex-direction: column; gap: 14px; }
+  .perfil-foto-linha { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .perfil-foto-acoes { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+  .perfil-campo { display: flex; flex-direction: column; gap: 4px; }
+  .perfil-campo label { font-size: 13px; color: var(--text-muted); }
+  .perfil-campo input,
+  .perfil-campo select {
+    padding: 9px 11px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--card);
+    color: var(--text-strong);
+    font-family: inherit;
+    font-size: 15px;
+  }
+  .perfil-campo small { font-size: 12px; color: var(--text-muted); }
+  .perfil-salvar {
+    align-self: flex-end;
+    padding: 9px 20px;
+    border: none;
+    border-radius: 8px;
+    background: var(--primary);
+    color: var(--on-primary);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .perfil-salvar:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  /* ---------- Mobile ---------- */
+  @media (max-width: 640px) {
+    header {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 18px 16px;
+    }
+    .header-left { width: 100%; }
+    .header-left .logo { height: 56px; width: 56px; }
+    header h1 { font-size: 24px; line-height: 1.1; }
+    .main-nav { flex-wrap: wrap; gap: 12px; }
+    .user-area { width: 100%; justify-content: space-between; }
+
+    main { padding: 20px 14px 48px; }
+
+    .tabs {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 2px;
+    }
+    .tab-btn {
+      flex: 0 0 auto;
+      padding: 9px 12px;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    .rodada-nav { gap: 10px; }
+    .seletor-data-btn { padding: 8px 10px; font-size: 15px; }
+    .calendario-popover { width: 240px; padding: 12px; }
+    .calendario-header { gap: 10px; }
+    .calendario-header span { font-size: 15px; min-width: 130px; }
+    .rodada-arrow { width: 36px; height: 36px; font-size: 16px; }
+    .calendario-dia { font-size: 13px; }
+
+    .jogo-card { padding: 10px 12px; }
+    .jogo-tempo { width: 54px; padding-right: 10px; margin-right: 10px; }
+    .time-nome { font-size: 15px; }
+
+    /* Celular: Participantes e Jogos lado a lado; Líder na linha de baixo, largura total */
+    .stats-row { grid-template-columns: 1fr 1fr; gap: 12px; }
+    .stat-card { padding: 14px 16px; }
+    .stat-card.lider { grid-column: 1 / -1; }
+    .stat-card .stat-label { font-size: 12px; letter-spacing: 0.3px; }
+    .stat-card .stat-value { font-size: 26px; }
+
+    .ranking-card { padding: 16px; }
+    .regras-card { padding: 16px; font-size: 15px; }
+    .bonus-card { padding: 14px; }
+    .whatsapp-btn { flex: 1; }
+    table { font-size: 13px; }
+    table th, table td { padding: 8px; }
+    .nome-participante { font-size: 16px; }
+    table.ranking-table th:nth-child(4),
+    table.ranking-table td:nth-child(4),
+    table.ranking-table th:nth-child(5),
+    table.ranking-table td:nth-child(5) { display: none; }
+    .pontos-col { min-width: 0; width: 100%; }
+    .posicao-cel { width: 36px; }
+
+    .modal-box { padding: 16px; max-height: 86vh; }
+    .modal-header { gap: 10px; }
+    .modal-confronto { font-size: 16px; }
+    .modal-resultado { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+
+  <header>
+    <div class="header-left">
+      <img class="logo" src="../logo-256.png" alt="Boteco do Francis">
+      <div class="header-titles">
+        <h1>Boteco do Francis</h1>
+        <nav class="main-nav" id="mainNav" style="display:none;">
+          <a href="participante.html">Participante</a>
+          <a href="admin.html" id="navAdminLink">Admin</a>
+        </nav>
+      </div>
+    </div>
+    <div class="user-area">
+      <button type="button" class="perfil-btn" id="perfilBtn" title="Meu perfil: apelido, foto e time do coração">
+        <span id="perfilAvatarTopo"></span>
+        <span class="user-info" id="userInfo"></span>
+      </button>
+      <button id="logoutBtn">Sair</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="globalMessage"></div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="palpites">Palpites <span class="tab-badge" id="badgePalpites" hidden></span></button>
+      <button class="tab-btn" data-tab="ranking">Ranking</button>
+      <button class="tab-btn" data-tab="bonus">Bônus <span class="tab-badge" id="badgeBonus" hidden></span></button>
+      <button class="tab-btn" data-tab="regras">Regras</button>
+    </div>
+
+    <!-- PALPITES -->
+    <div class="tab-panel active" id="panel-palpites">
+      <div class="aviso-pendentes" id="avisoPendentes" hidden>
+        <div class="aviso-texto" id="avisoPendentesTexto"></div>
+        <div class="aviso-acoes">
+          <button type="button" class="aviso-btn" id="irProximoPendenteBtn">Ver jogo</button>
+          <button type="button" class="aviso-btn secundario" id="irBonusBtn" hidden>Responder bônus</button>
+        </div>
+      </div>
+
+      <div class="rodada-nav">
+        <button type="button" class="rodada-arrow" id="prevDiaBtn">&lt;</button>
+        <div class="seletor-data-wrapper" id="seletorDataWrapper">
+          <button type="button" class="seletor-data-btn" id="seletorDataBtn"></button>
+          <div class="calendario-popover" id="calendarioPopover" style="display:none;">
+            <div class="calendario-header">
+              <button type="button" class="rodada-arrow" id="prevMesBtn">&lt;</button>
+              <span id="calendarioMesLabel"></span>
+              <button type="button" class="rodada-arrow" id="nextMesBtn">&gt;</button>
+            </div>
+            <div class="calendario-dias-semana">
+              <span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span>
+            </div>
+            <div class="calendario-grid" id="calendarioGrid"></div>
+          </div>
+        </div>
+        <button type="button" class="rodada-arrow" id="nextDiaBtn">&gt;</button>
+      </div>
+
+      <div id="listaJogosDia"></div>
+      <div class="empty-msg" id="diaEmptyMsg" style="display:none;">Nenhum jogo cadastrado ainda.</div>
+    </div>
+
+    <!-- RANKING -->
+    <div class="tab-panel" id="panel-ranking">
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-label">Participantes</div>
+          <div class="stat-value" id="statParticipantes">-</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Jogos finalizados</div>
+          <div class="stat-value" id="statJogosFinalizados">-</div>
+        </div>
+        <div class="stat-card lider">
+          <div class="stat-label">Líder atual</div>
+          <div class="stat-value" id="statLiderNome">-</div>
+          <div class="stat-sub" id="statLiderPontos"></div>
+        </div>
+      </div>
+
+      <div class="ranking-card">
+        <div class="ranking-card-header">
+          <h2 id="rankingTitulo">Classificação geral</h2>
+          <div class="ranking-controles">
+            <select id="rankingFiltro" aria-label="Escolher classificação">
+              <option value="geral">Geral</option>
+            </select>
+            <button type="button" class="whatsapp-btn" id="whatsappBtn">Compartilhar no WhatsApp</button>
+          </div>
+        </div>
+        <p class="ranking-dica">Toque no nome de um participante para ver o histórico de palpites.</p>
+        <div class="table-scroll">
+          <table class="ranking-table">
+            <thead>
+              <tr>
+                <th>Pos.</th>
+                <th>Participante</th>
+                <th>Pontos</th>
+                <th>Acertos exatos</th>
+                <th>Acertos de resultado</th>
+              </tr>
+            </thead>
+            <tbody id="listaRanking"></tbody>
+          </table>
+        </div>
+        <div class="empty-msg" id="rankingEmptyMsg" style="display:none;">Nenhum participante cadastrado ainda.</div>
+      </div>
+    </div>
+
+    <!-- BÔNUS -->
+    <div class="tab-panel" id="panel-bonus">
+      <p class="texto-intro">
+        Perguntas extras sobre o campeonato, respondidas antes do prazo de cada uma.
+        Acertou, ganha os pontos indicados no total do ranking geral.
+        As respostas dos outros participantes aparecem depois que o prazo termina.
+      </p>
+      <div id="listaBonus"></div>
+      <div class="empty-msg" id="bonusEmptyMsg" style="display:none;">Nenhuma pergunta bônus cadastrada ainda.</div>
+    </div>
+
+    <!-- REGRAS -->
+    <div class="tab-panel" id="panel-regras">
+      <div class="regras-card">
+        <h2>Como funciona</h2>
+
+        <h3>Palpites</h3>
+        <ul>
+          <li>Na aba <strong>Palpites</strong>, digite o placar que você acha que cada jogo vai terminar. O palpite é <strong>salvo automaticamente</strong>.</li>
+          <li>Você pode mudar o palpite quantas vezes quiser até <strong>1 hora antes do início do jogo</strong>. Depois disso, ele fica travado.</li>
+          <li>Jogos marcados como <strong>Palpitar</strong> ainda estão sem o seu palpite. O relógio embaixo mostra quanto tempo falta para fechar.</li>
+          <li>Os palpites dos outros participantes só aparecem depois que o prazo do jogo termina. Toque num jogo encerrado para ver todos.</li>
+        </ul>
+
+        <h3>Pontuação</h3>
+        <p class="texto-intro" style="margin-bottom:10px;">As categorias não se somam: em cada jogo vale só a <strong>maior</strong> pontuação que o palpite alcançar.</p>
+        <table class="regras-tabela">
+          <thead><tr><th>Categoria</th><th>Pontos</th><th>Exemplo</th></tr></thead>
+          <tbody id="regrasPontuacaoBody"></tbody>
+        </table>
+
+        <h3>Classificação</h3>
+        <ul>
+          <li>O <strong>ranking geral</strong> soma os pontos de todos os jogos encerrados e das perguntas bônus.</li>
+          <li>O <strong>ranking da rodada</strong> soma só os jogos daquela rodada (sem bônus).</li>
+          <li><strong>Desempate:</strong> 1º mais placares exatos (Placar Exato ou Especial); 2º mais acertos de resultado (vencedor ou empate, sem ser placar exato). Se ainda assim empatar, os participantes dividem a mesma posição.</li>
+        </ul>
+
+        <h3>Bônus</h3>
+        <div id="regrasBonus"><p class="texto-intro">Nenhuma pergunta bônus cadastrada ainda.</p></div>
+      </div>
+    </div>
+  </main>
+
+  <div class="modal-overlay" id="perfilModalOverlay">
+    <div class="modal-box" style="max-width:440px;">
+      <div class="modal-header">
+        <div class="modal-titulo-bloco">
+          <div class="modal-titulo">Meu perfil</div>
+          <div class="modal-confronto">Como você aparece no ranking</div>
+        </div>
+        <button type="button" class="modal-close" id="perfilCloseBtn">&times;</button>
+      </div>
+      <form class="perfil-form" id="perfilForm">
+        <div class="perfil-foto-linha">
+          <span id="perfilFotoPreview"></span>
+          <div class="perfil-foto-acoes">
+            <button type="button" class="aviso-btn" id="perfilFotoBtn">Escolher foto</button>
+            <button type="button" class="link-btn" id="perfilRemoverFotoBtn" style="margin-top:0;">Remover foto</button>
+            <input type="file" id="perfilFotoInput" accept="image/*" hidden>
+          </div>
+        </div>
+        <div class="perfil-campo">
+          <label for="perfilApelido">Apelido</label>
+          <input type="text" id="perfilApelido" maxlength="20" placeholder="Deixe vazio para usar seu nome">
+          <small id="perfilNomeOriginal"></small>
+        </div>
+        <div class="perfil-campo">
+          <label for="perfilTime">Time do coração</label>
+          <select id="perfilTime"></select>
+        </div>
+        <button type="submit" class="perfil-salvar" id="perfilSalvarBtn">Salvar perfil</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="historicoModalOverlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-titulo-bloco">
+          <div class="modal-titulo">Histórico de palpites</div>
+          <div class="modal-confronto" id="historicoNome"></div>
+        </div>
+        <div class="modal-resultado" id="historicoTotal"></div>
+        <button type="button" class="modal-close" id="historicoCloseBtn">&times;</button>
+      </div>
+      <div class="table-scroll">
+        <table class="modal-table">
+          <thead>
+            <tr><th>Data</th><th>Jogo</th><th>Palpite</th><th>Pts</th></tr>
+          </thead>
+          <tbody id="historicoTableBody"></tbody>
+        </table>
+      </div>
+      <div id="historicoBonus"></div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="palpitesModalOverlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-titulo-bloco">
+          <div class="modal-titulo">Palpites do jogo</div>
+          <div class="modal-confronto" id="modalConfronto"></div>
+        </div>
+        <div class="modal-resultado" id="modalResultado"></div>
+        <button type="button" class="modal-close" id="modalCloseBtn">&times;</button>
+      </div>
+      <div class="table-scroll">
+        <table class="modal-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Participante</th>
+              <th>Palpite</th>
+              <th>Pontuação</th>
+              <th>Pts</th>
+            </tr>
+          </thead>
+          <tbody id="modalTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import {
+      getAuth,
+      onAuthStateChanged,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      collection,
+      getDocs,
+      query,
+      where
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // Código compartilhado entre as páginas (pasta js/)
+    import { auth, db } from "../js/config/firebase.js";
+    import { UMA_HORA_MS } from "../js/config/constants.js";
+    import { escapeHtml } from "../js/core/dom.js";
+    import { formatDataHora, formatHora, getDataHoraMs } from "../js/core/date.js";
+    import { criarMensagemGlobal } from "../js/core/notifications.js";
+    import { irParaLogin, iniciarSessao, marcarLinkAtivo } from "../js/core/session.js";
+    import { CATEGORIAS, CATEGORIAS_EXATAS, CATEGORIAS_RESULTADO, categoriaDoPalpite,
+             calcularPontuacaoPalpite, badgeCategoria } from "../js/features/scoring.js";
+    import { TIMES_DO_CORACAO, slugTime, corTime, escudoHtml } from "../js/features/teams.js";
+    import { montarRanking } from "../js/features/ranking.js";
+    import { ROTAS } from "../js/config/constants.js";
+
+    const userInfo = document.getElementById("userInfo");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const globalMessage = document.getElementById("globalMessage");
+
+
+    const showGlobalMessage = criarMensagemGlobal(globalMessage, 4000);
+
+    // "3d 4h", "5h 20m" ou "45 min"
+    function formatDuracao(ms) {
+      const totalMin = Math.max(0, Math.floor(ms / 60000));
+      const d = Math.floor(totalMin / 1440);
+      const h = Math.floor((totalMin % 1440) / 60);
+      const m = totalMin % 60;
+      if (d > 0) return `${d}d ${h}h`;
+      if (h > 0) return `${h}h ${String(m).padStart(2, "0")}m`;
+      return `${m} min`;
+    }
+
+
+    function jogoAindaAberto(data) {
+      const dataHoraMs = getDataHoraMs(data.dataHora);
+      return !isNaN(dataHoraMs) && (dataHoraMs - Date.now()) > UMA_HORA_MS;
+    }
+
+
+    // Pódio no ranking: o número da posição maior, colorido (ouro, prata, bronze)
+    // e sublinhado.
+    function iconePodio(posicao) {
+      return `<span class="numero-podio" title="${posicao}º lugar">${posicao}º</span>`;
+    }
+    const DIAS_SEMANA = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+    const MESES = [
+      "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+      "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
+    ];
+
+    function getDataKey(value) {
+      const dt = typeof value?.toDate === "function" ? value.toDate() : new Date(value);
+      if (isNaN(dt.getTime())) return null;
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, "0");
+      const d = String(dt.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatDiaLabel(dataKey) {
+      const [y, m, d] = dataKey.split("-").map(Number);
+      const dt = new Date(y, m - 1, d);
+      const dd = String(d).padStart(2, "0");
+      const mm = String(m).padStart(2, "0");
+      return `${DIAS_SEMANA[dt.getDay()]} ${dd}/${mm}`;
+    }
+
+    let currentUser = null;
+    let participantesNomes = new Map(); // uid -> nome
+    let allJogos = [];
+    let diasDisponiveis = [];
+    let currentDiaIndex = -1;
+    let calendarioAnoMes = null; // { ano, mes } do mês exibido no calendário (mes é 0-based)
+    let renderDiaToken = 0; // evita misturar cards de dias diferentes ao clicar rápido nas setas
+    let meusPalpites = new Map(); // gameId -> { placarCasa, placarFora } do usuário logado
+    let meusPalpitesCarregados = false;
+    let bonusPerguntas = []; // [{ id, texto, tipo, pontos, prazoMs }]
+    let minhasRespostas = new Map(); // perguntaId -> resposta do usuário logado
+    let bonusDisponivel = true; // false se as regras do Firestore ainda não liberam o bônus
+
+    // ---------- Auth guard ----------
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        irParaLogin();
+        return;
+      }
+
+      currentUser = user;
+
+      let nomeExibido = user.email;
+      try {
+        const userDocSnap = await getDoc(doc(db, "users", user.uid));
+        if (userDocSnap.exists()) {
+          const userData = userDocSnap.data();
+          if (userData.nome) {
+            nomeExibido = userData.nome;
+          }
+          if (userData.role === "admin") {
+            document.getElementById("mainNav").style.display = "flex";
+          }
+        }
+      } catch (err) {
+        console.error(err);
+      }
+      userInfo.textContent = nomeExibido;
+      atualizarTopoPerfil(nomeExibido);
+      marcarLinkAtivo();
+
+      try {
+        participantesNomes = await loadParticipantesNomes();
+        await loadPerfis();
+        await Promise.all([loadMeusPalpites(), loadBonus()]);
+        await loadJogosEDias();
+      } catch (err) {
+        console.error(err);
+        showGlobalMessage("Erro ao carregar os jogos: " + err.message, "error");
+      }
+
+      renderBonus();
+      renderRegrasBonus();
+      atualizarPendentes();
+
+      try {
+        await carregarRanking();
+      } catch (err) {
+        console.error(err);
+        const rankingEmptyMsg = document.getElementById("rankingEmptyMsg");
+        rankingEmptyMsg.style.display = "block";
+        rankingEmptyMsg.textContent = "Erro ao carregar o ranking: " + err.message;
+      }
+    });
+
+    // Botão Sair + saída automática após 1 hora sem uso (js/core/session.js)
+    iniciarSessao(logoutBtn);
+
+    // ---------- Tabs ----------
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // ---------- Participantes (nomes por uid) ----------
+    let usuariosDocs = []; // [{ id, data }] — lido uma vez e reaproveitado pelo ranking
+    async function loadParticipantesNomes() {
+      const usersRef = collection(db, "users");
+      const snapshot = await getDocs(usersRef);
+      usuariosDocs = snapshot.docs.map((d) => ({ id: d.id, data: d.data() }));
+      const map = new Map();
+      snapshot.forEach((docSnap) => {
+        const data = docSnap.data();
+        if (data.uid) {
+          map.set(data.uid, data.nome || data.email || "Participante");
+        }
+      });
+      return map;
+    }
+
+    // ---------- Pontuação ----------
+    // Categorias mutuamente exclusivas: em cada jogo vale só a mais alta.
+    // (Mesmo código em admin.html e participante.html — mantenha os dois iguais.)
+    // Exemplos da aba Regras: [placar do jogo, palpite]
+    const EXEMPLOS_CATEGORIA = {
+      especial: [[5, 1], [5, 1]], exato: [[2, 1], [2, 1]], vencedor_gols: [[2, 1], [2, 0]],
+      vencedor_dif: [[2, 1], [3, 2]], empate: [[1, 1], [0, 0]], vencedor_perd: [[2, 1], [3, 1]],
+      vencedor: [[2, 1], [4, 2]], dif_gols: [[2, 1], [2, 3]], diferenca: [[2, 1], [1, 2]],
+      gols_time: [[2, 1], [1, 1]], errou: [[2, 1], [0, 3]]
+    };
+
+    function renderRegrasPontuacao() {
+      document.getElementById("regrasPontuacaoBody").innerHTML = Object.entries(CATEGORIAS).map(([chave, c]) => {
+        const [jogo, palpite] = EXEMPLOS_CATEGORIA[chave];
+        return `<tr>
+          <td>${badgeCategoria(chave)}<div class="regras-desc">${c.desc}</div></td>
+          <td><strong>${c.pontos}</strong></td>
+          <td class="regras-exemplo">Jogo ${jogo[0]} x ${jogo[1]}<br>Palpite ${palpite[0]} x ${palpite[1]}</td>
+        </tr>`;
+      }).join("");
+    }
+    renderRegrasPontuacao();
+
+    // Categoria de um palpite de jogo encerrado (calculada pelo placar).
+    function categoriaDe(palpite, jogo) {
+      if (!palpite || !jogo?.finalizado) return null;
+      return categoriaDoPalpite({ casa: jogo.placarCasa, fora: jogo.placarFora }, { casa: palpite.placarCasa, fora: palpite.placarFora });
+    }
+
+    // ---------- Perfis (apelido, foto, time do coração) ----------
+    let perfis = new Map(); // uid -> { apelido, time, foto }
+
+    function nomeOriginal(uid) {
+      const u = usuariosDocs.find((x) => x.id === uid)?.data;
+      return u?.nome || u?.email || "Participante";
+    }
+
+    async function loadPerfis() {
+      try {
+        const snap = await getDocs(collection(db, "perfis"));
+        perfis = new Map();
+        snap.forEach((d) => perfis.set(d.id, d.data()));
+      } catch (err) {
+        // Regras novas ainda não publicadas: segue sem perfis.
+        console.warn("Perfis indisponíveis:", err);
+      }
+      perfis.forEach((pf, uid) => {
+        if (pf.apelido) participantesNomes.set(uid, pf.apelido);
+      });
+      if (currentUser) atualizarTopoPerfil(participantesNomes.get(currentUser.uid) || nomeOriginal(currentUser.uid));
+    }
+
+    function avatarHtml(uid, nome, classeExtra = "") {
+      const foto = perfis.get(uid)?.foto;
+      if (foto && foto.startsWith("data:image/jpeg;base64,")) {
+        return `<span class="avatar ${classeExtra}"><img src="${escapeHtml(foto)}" alt=""></span>`;
+      }
+      const iniciais = String(nome || "?").trim().split(/\s+/).slice(0, 2).map((p) => p[0] || "").join("").toUpperCase() || "?";
+      return `<span class="avatar ${classeExtra}" style="background:${corTime(nome)}" aria-hidden="true">${escapeHtml(iniciais)}</span>`;
+    }
+
+    // Apelido em destaque e, embaixo em letra menor, o nome cadastrado pelo admin
+    // (só quando a pessoa escolheu um apelido diferente do nome).
+    function nomeComCadastroHtml(uid, nomeMostrado) {
+      const cadastro = nomeOriginal(uid);
+      const apelido = perfis.get(uid)?.apelido;
+      const mostrarCadastro = apelido && cadastro !== "Participante" &&
+        cadastro.trim().toLowerCase() !== String(nomeMostrado).trim().toLowerCase();
+      return `<span class="nome-bloco"><span>${escapeHtml(nomeMostrado)}</span>` +
+        (mostrarCadastro ? `<small class="nome-cadastro">${escapeHtml(cadastro)}</small>` : "") +
+        `</span>`;
+    }
+
+    function timeCoracaoHtml(uid) {
+      const time = perfis.get(uid)?.time;
+      return time ? `<span title="Torce para ${escapeHtml(time)}">${escudoHtml(time)}</span>` : "";
+    }
+
+    function atualizarTopoPerfil(nome) {
+      if (!currentUser) return;
+      document.getElementById("userInfo").textContent = nome;
+      document.getElementById("perfilAvatarTopo").innerHTML = avatarHtml(currentUser.uid, nome);
+    }
+
+    // Recorta no centro, reduz para 160x160 e comprime em JPEG (cabe no Firestore).
+    async function processarFoto(file) {
+      const url = URL.createObjectURL(file);
+      try {
+        const img = await new Promise((resolve, reject) => {
+          const i = new Image();
+          i.onload = () => resolve(i);
+          i.onerror = () => reject(new Error("Não foi possível abrir essa imagem."));
+          i.src = url;
+        });
+        const lado = Math.min(img.naturalWidth, img.naturalHeight);
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 160;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, 160, 160);
+        ctx.drawImage(img, (img.naturalWidth - lado) / 2, (img.naturalHeight - lado) / 2, lado, lado, 0, 0, 160, 160);
+        for (const qualidade of [0.85, 0.7, 0.55, 0.4]) {
+          const dataUrl = canvas.toDataURL("image/jpeg", qualidade);
+          if (dataUrl.length <= 45000) return dataUrl;
+        }
+        throw new Error("A imagem ficou grande demais. Tente outra foto.");
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    const perfilOverlay = document.getElementById("perfilModalOverlay");
+    const perfilForm = document.getElementById("perfilForm");
+    const perfilFotoInput = document.getElementById("perfilFotoInput");
+    let perfilFotoEdicao = "";
+
+    function renderPreviewFoto() {
+      const nome = document.getElementById("perfilApelido").value.trim() || nomeOriginal(currentUser.uid);
+      const anterior = perfis.get(currentUser.uid);
+      perfis.set(currentUser.uid, { ...(anterior || {}), foto: perfilFotoEdicao });
+      document.getElementById("perfilFotoPreview").innerHTML = avatarHtml(currentUser.uid, nome, "grande");
+      if (anterior) perfis.set(currentUser.uid, anterior); else perfis.delete(currentUser.uid);
+      document.getElementById("perfilRemoverFotoBtn").hidden = !perfilFotoEdicao;
+    }
+
+    function fecharPerfil() {
+      perfilOverlay.classList.remove("active");
+    }
+
+    document.getElementById("perfilBtn").addEventListener("click", () => {
+      if (!currentUser) return;
+      const pf = perfis.get(currentUser.uid) || {};
+      perfilFotoEdicao = pf.foto || "";
+      document.getElementById("perfilApelido").value = pf.apelido || "";
+
+      document.getElementById("perfilNomeOriginal").textContent = `Seu nome no cadastro: ${nomeOriginal(currentUser.uid)}`;
+      // Lista fechada: só dá para escolher. Se a pessoa já tinha um time digitado
+      // antes que não está na lista, ele continua aparecendo até ela trocar.
+      const opcoesTimes = [...TIMES_DO_CORACAO].sort((a, b) => a.localeCompare(b, "pt-BR"));
+      if (pf.time && !opcoesTimes.includes(pf.time)) opcoesTimes.unshift(pf.time);
+      const selectTime = document.getElementById("perfilTime");
+      selectTime.innerHTML = `<option value="">Nenhum</option>` +
+        opcoesTimes.map((t) => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("");
+      selectTime.value = pf.time || "";
+      renderPreviewFoto();
+      perfilOverlay.classList.add("active");
+    });
+
+    document.getElementById("perfilCloseBtn").addEventListener("click", fecharPerfil);
+    perfilOverlay.addEventListener("click", (e) => { if (e.target === perfilOverlay) fecharPerfil(); });
+    document.getElementById("perfilApelido").addEventListener("input", renderPreviewFoto);
+    document.getElementById("perfilFotoBtn").addEventListener("click", () => perfilFotoInput.click());
+    document.getElementById("perfilRemoverFotoBtn").addEventListener("click", () => {
+      perfilFotoEdicao = "";
+      renderPreviewFoto();
+    });
+    perfilFotoInput.addEventListener("change", async () => {
+      const file = perfilFotoInput.files?.[0];
+      perfilFotoInput.value = "";
+      if (!file) return;
+      try {
+        perfilFotoEdicao = await processarFoto(file);
+        renderPreviewFoto();
+      } catch (err) {
+        showGlobalMessage(err.message, "error");
+      }
+    });
+
+    perfilForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const apelido = document.getElementById("perfilApelido").value.trim().slice(0, 20);
+      const time = document.getElementById("perfilTime").value.trim().slice(0, 30);
+      const dados = { apelido, time, foto: perfilFotoEdicao };
+      const botao = document.getElementById("perfilSalvarBtn");
+      botao.disabled = true;
+      try {
+        await setDoc(doc(db, "perfis", currentUser.uid), dados);
+        perfis.set(currentUser.uid, dados);
+        const nome = apelido || nomeOriginal(currentUser.uid);
+        participantesNomes.set(currentUser.uid, nome);
+        atualizarTopoPerfil(nome);
+        if (dadosRanking?.usuarios.has(currentUser.uid)) {
+          dadosRanking.usuarios.get(currentUser.uid).nome = nome;
+          renderStats(dadosRanking.usuarios.size, allJogos.filter((j) => j.data.finalizado).length, calcularRanking("geral"));
+          renderRankingAtual();
+        }
+        fecharPerfil();
+        showGlobalMessage("Perfil salvo.", "success");
+      } catch (err) {
+        console.error(err);
+        showGlobalMessage(
+          err.code === "permission-denied"
+            ? "Não foi possível salvar o perfil (permissão negada). Avise o administrador."
+            : "Erro ao salvar o perfil: " + err.message,
+          "error"
+        );
+      } finally {
+        botao.disabled = false;
+      }
+    });
+
+    // ---------- Palpites por jogo ----------
+    // Todos os palpites do usuário logado numa única consulta (em vez de um por jogo).
+    async function loadMeusPalpites() {
+      try {
+        const snap = await getDocs(query(collection(db, "palpites"), where("userId", "==", currentUser.uid)));
+        meusPalpites = new Map();
+        snap.forEach((d) => {
+          const p = d.data();
+          meusPalpites.set(p.gameId, { placarCasa: p.placarCasa, placarFora: p.placarFora });
+        });
+        meusPalpitesCarregados = true;
+      } catch (err) {
+        console.error(err);
+        meusPalpitesCarregados = false;
+      }
+    }
+
+    async function getPalpite(gameId) {
+      if (meusPalpitesCarregados) return meusPalpites.get(gameId) || null;
+      const palpiteId = `${currentUser.uid}_${gameId}`;
+      try {
+        const snap = await getDoc(doc(db, "palpites", palpiteId));
+        return snap.exists() ? snap.data() : null;
+      } catch (err) {
+        // Se a leitura falhar, mostra o jogo com os campos vazios em vez de
+        // deixar a lista do dia inteira em branco.
+        console.error(err);
+        return null;
+      }
+    }
+
+    async function getTodosPalpites(gameId) {
+      const palpitesRef = collection(db, "palpites");
+      const q = query(palpitesRef, where("gameId", "==", gameId));
+      return getDocs(q);
+    }
+
+    // ---------- Dias ----------
+    const prevDiaBtn = document.getElementById("prevDiaBtn");
+    const nextDiaBtn = document.getElementById("nextDiaBtn");
+    const seletorDataWrapper = document.getElementById("seletorDataWrapper");
+    const seletorDataBtn = document.getElementById("seletorDataBtn");
+    const calendarioPopover = document.getElementById("calendarioPopover");
+    const prevMesBtn = document.getElementById("prevMesBtn");
+    const nextMesBtn = document.getElementById("nextMesBtn");
+    const calendarioMesLabel = document.getElementById("calendarioMesLabel");
+    const calendarioGrid = document.getElementById("calendarioGrid");
+    const listaJogosDia = document.getElementById("listaJogosDia");
+    const diaEmptyMsg = document.getElementById("diaEmptyMsg");
+
+    function abrirCalendarioPopover() {
+      calendarioPopover.style.display = "block";
+    }
+
+    function fecharCalendarioPopover() {
+      calendarioPopover.style.display = "none";
+    }
+
+    seletorDataBtn.addEventListener("click", () => {
+      const aberto = calendarioPopover.style.display !== "none";
+      if (aberto) {
+        fecharCalendarioPopover();
+      } else {
+        if (diasDisponiveis[currentDiaIndex]) {
+          const [ano, mes] = diasDisponiveis[currentDiaIndex].split("-").map(Number);
+          calendarioAnoMes = { ano, mes: mes - 1 };
+          renderCalendario();
+        }
+        abrirCalendarioPopover();
+      }
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!seletorDataWrapper.contains(e.target)) {
+        fecharCalendarioPopover();
+      }
+    });
+
+    async function loadJogosEDias() {
+      const snapshot = await getDocs(collection(db, "jogos"));
+      allJogos = snapshot.docs
+        .map((d) => ({ id: d.id, data: d.data() }))
+        .sort((a, b) => getDataHoraMs(a.data.dataHora) - getDataHoraMs(b.data.dataHora));
+
+      diasDisponiveis = Array.from(
+        new Set(allJogos.map((j) => getDataKey(j.data.dataHora)).filter((k) => k !== null))
+      ).sort();
+
+      if (diasDisponiveis.length === 0) {
+        listaJogosDia.innerHTML = "";
+        diaEmptyMsg.style.display = "block";
+        diaEmptyMsg.textContent = "Nenhum jogo cadastrado ainda.";
+        seletorDataBtn.textContent = "Sem jogos";
+        prevDiaBtn.disabled = true;
+        nextDiaBtn.disabled = true;
+        const hoje = new Date();
+        calendarioAnoMes = { ano: hoje.getFullYear(), mes: hoje.getMonth() };
+        renderCalendario();
+        return;
+      }
+
+      if (currentDiaIndex === -1) {
+        currentDiaIndex = encontrarDiaAtual();
+      } else {
+        currentDiaIndex = Math.min(currentDiaIndex, diasDisponiveis.length - 1);
+      }
+
+      await renderDiaAtual();
+    }
+
+    function encontrarDiaAtual() {
+      for (let i = 0; i < diasDisponiveis.length; i++) {
+        const jogosDoDia = allJogos.filter((j) => getDataKey(j.data.dataHora) === diasDisponiveis[i]);
+        const todasFinalizadas = jogosDoDia.length > 0 && jogosDoDia.every((j) => j.data.finalizado);
+        if (!todasFinalizadas) return i;
+      }
+      return diasDisponiveis.length - 1;
+    }
+
+    prevMesBtn.addEventListener("click", () => {
+      if (!calendarioAnoMes) return;
+      calendarioAnoMes.mes--;
+      if (calendarioAnoMes.mes < 0) {
+        calendarioAnoMes.mes = 11;
+        calendarioAnoMes.ano--;
+      }
+      renderCalendario();
+    });
+
+    nextMesBtn.addEventListener("click", () => {
+      if (!calendarioAnoMes) return;
+      calendarioAnoMes.mes++;
+      if (calendarioAnoMes.mes > 11) {
+        calendarioAnoMes.mes = 0;
+        calendarioAnoMes.ano++;
+      }
+      renderCalendario();
+    });
+
+    function renderCalendario() {
+      if (!calendarioAnoMes) return;
+      const { ano, mes } = calendarioAnoMes;
+      calendarioMesLabel.textContent = `${MESES[mes]} ${ano}`;
+
+      const diaSelecionadoKey = diasDisponiveis[currentDiaIndex] || null;
+      const hojeKey = getDataKey(new Date());
+      const primeiroDiaSemana = new Date(ano, mes, 1).getDay();
+      const totalDiasMes = new Date(ano, mes + 1, 0).getDate();
+
+      let html = "";
+      for (let i = 0; i < primeiroDiaSemana; i++) {
+        html += `<span class="calendario-dia vazio"></span>`;
+      }
+      for (let dia = 1; dia <= totalDiasMes; dia++) {
+        const key = `${ano}-${String(mes + 1).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
+        const temJogo = diasDisponiveis.includes(key);
+        const classes = ["calendario-dia"];
+        if (temJogo) classes.push("tem-jogo");
+        if (key === diaSelecionadoKey) classes.push("selecionado");
+        if (key === hojeKey) classes.push("hoje");
+        html += `<button type="button" class="${classes.join(" ")}" data-key="${key}" ${temJogo ? "" : "disabled"}>${dia}</button>`;
+      }
+      calendarioGrid.innerHTML = html;
+
+      calendarioGrid.querySelectorAll(".calendario-dia.tem-jogo").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = diasDisponiveis.indexOf(btn.dataset.key);
+          if (idx !== -1) {
+            currentDiaIndex = idx;
+            renderDiaAtual();
+            fecharCalendarioPopover();
+          }
+        });
+      });
+    }
+
+    prevDiaBtn.addEventListener("click", () => {
+      if (currentDiaIndex > 0) {
+        currentDiaIndex--;
+        renderDiaAtual();
+      }
+    });
+
+    nextDiaBtn.addEventListener("click", () => {
+      if (currentDiaIndex < diasDisponiveis.length - 1) {
+        currentDiaIndex++;
+        renderDiaAtual();
+      }
+    });
+
+    async function renderDiaAtual() {
+      const diaKey = diasDisponiveis[currentDiaIndex];
+      const [anoSelecionado, mesSelecionado] = diaKey.split("-").map(Number);
+      calendarioAnoMes = { ano: anoSelecionado, mes: mesSelecionado - 1 };
+      renderCalendario();
+      seletorDataBtn.textContent = formatDiaLabel(diaKey);
+      prevDiaBtn.disabled = currentDiaIndex <= 0;
+      nextDiaBtn.disabled = currentDiaIndex >= diasDisponiveis.length - 1;
+
+      const jogosDoDia = allJogos.filter((j) => getDataKey(j.data.dataHora) === diaKey);
+      const token = ++renderDiaToken;
+
+      const cards = await Promise.all(jogosDoDia.map((jogoDoc) => criarJogoCard(jogoDoc)));
+      // Se o usuário trocou de dia enquanto carregava, descarta este resultado.
+      if (token !== renderDiaToken) return;
+
+      listaJogosDia.innerHTML = "";
+      diaEmptyMsg.style.display = jogosDoDia.length === 0 ? "block" : "none";
+      diaEmptyMsg.textContent = "Nenhum jogo cadastrado nesse dia.";
+      // Cabeçalho "Rodada N" antes do primeiro jogo de cada rodada do dia.
+      let rodadaAnterior = null;
+      cards.forEach((card, i) => {
+        const rodada = jogosDoDia[i].data.rodada || null;
+        if (rodada && rodada !== rodadaAnterior) {
+          const titulo = document.createElement("div");
+          titulo.className = "rodada-titulo";
+          titulo.textContent = `Rodada ${rodada}`;
+          listaJogosDia.appendChild(titulo);
+        }
+        rodadaAnterior = rodada;
+        listaJogosDia.appendChild(card);
+      });
+    }
+
+    // ===== Pulo automático entre os quadros de placar =====
+    // Placar quase sempre tem 1 dígito: ao digitar, o cursor vai para o próximo
+    // quadro (casa → visitante → casa do jogo seguinte). Só pula se o quadro
+    // estava vazio ao ser tocado ou se o cursor chegou nele pelo próprio pulo.
+    // Assim, para fazer 10 x 2, basta tocar de volta no "1" e digitar o "0".
+    function aoFocarPlacar(e) {
+      const input = e.target;
+      const chegouPorPulo = input.dataset.porPulo === "1";
+      delete input.dataset.porPulo;
+      input.dataset.pula = chegouPorPulo || input.value === "" ? "1" : "0";
+      input.dataset.substituir = chegouPorPulo && input.value !== "" ? "1" : "0";
+    }
+
+    function pularAoDigitar(input) {
+      // Chegou por pulo num quadro já preenchido: o número digitado substitui o antigo.
+      if (input.dataset.substituir === "1") {
+        input.dataset.substituir = "0";
+        if (input.value.length > 1) input.value = input.value.slice(-1);
+      }
+      if (input.value.length > 2) input.value = input.value.slice(0, 2); // placar vai até 99
+      // Apagou o quadro: volta a pular quando digitar de novo.
+      if (input.value === "") { input.dataset.pula = "1"; return; }
+      if (input.dataset.pula !== "1" || !/^\d$/.test(input.value)) return;
+      input.dataset.pula = "0";
+      const quadros = [...listaJogosDia.querySelectorAll(".placar-input:not(:disabled)")];
+      const proximo = quadros[quadros.indexOf(input) + 1];
+      if (!proximo) return;
+      proximo.dataset.porPulo = "1";
+      proximo.focus();
+      try { proximo.select(); } catch (_) { /* alguns navegadores não deixam selecionar campo numérico */ }
+    }
+
+    async function criarJogoCard(jogoDoc) {
+      const data = jogoDoc.data;
+      const gameId = jogoDoc.id;
+      const aberto = !data.finalizado && jogoAindaAberto(data);
+
+      const card = document.createElement("div");
+      card.className = "jogo-card " + (aberto ? "aberto" : "fechado");
+
+      if (aberto) {
+        const meuPalpite = await getPalpite(gameId);
+
+        const inputPlacar = (attr, valor) =>
+          `<input type="number" min="0" max="99" step="1" inputmode="numeric" class="placar-input" ${attr}
+             aria-label="Gols" value="${valor === undefined || valor === null ? "" : escapeHtml(valor)}">`;
+
+        const pendente = !meuPalpite;
+        if (pendente) card.classList.add("pendente");
+        const fechaMs = getDataHoraMs(data.dataHora) - UMA_HORA_MS;
+        const resta = fechaMs - Date.now();
+
+        card.innerHTML = `
+          <div class="jogo-tempo">
+            <span class="jogo-hora">${formatHora(data.dataHora)}</span>
+            <span class="jogo-status ${pendente ? "pendente" : "aberto"}">${pendente ? "Palpitar" : "Aberto"}</span>
+            <span class="jogo-prazo ${resta < 3 * UMA_HORA_MS ? "urgente" : ""}" data-fecha="${fechaMs}"
+              title="Tempo que falta para fechar os palpites deste jogo">${formatDuracao(resta)}</span>
+          </div>
+          <div class="jogo-times">
+            <div class="time-linha">
+              ${escudoHtml(data.timeCasa)}
+              <span class="time-nome">${escapeHtml(data.timeCasa)}</span>
+              ${inputPlacar("data-casa", meuPalpite?.placarCasa)}
+            </div>
+            <div class="time-linha">
+              ${escudoHtml(data.timeFora)}
+              <span class="time-nome">${escapeHtml(data.timeFora)}</span>
+              ${inputPlacar("data-fora", meuPalpite?.placarFora)}
+            </div>
+          </div>
+          <div class="palpite-estado" aria-live="polite"><span class="icone"></span><span class="texto"></span></div>
+        `;
+
+        const inputCasa = card.querySelector("[data-casa]");
+        const inputFora = card.querySelector("[data-fora]");
+        const estadoEl = card.querySelector(".palpite-estado");
+
+        // Mostra ao lado do jogo se o palpite está gravado.
+        function mostrarEstado(estado) {
+          const textos = {
+            salvo: ["✓", "Salvo", "Palpite gravado"],
+            salvando: ["", "Salvando", "Gravando o palpite…"],
+            incompleto: ["!", "Falta 1 placar", "Preencha os dois placares para gravar"],
+            erro: ["!", "Não salvou", "O palpite não foi gravado. Tente de novo."],
+            apagado: ["!", "Preencha", "Seu palpite anterior continua gravado até você digitar um novo placar completo"],
+            vazio: ["", "", ""]
+          };
+          const [icone, texto, dica] = textos[estado] || textos.vazio;
+          estadoEl.className = "palpite-estado " + estado;
+          estadoEl.querySelector(".icone").textContent = icone;
+          estadoEl.querySelector(".texto").textContent = texto;
+          estadoEl.title = dica;
+          card.classList.toggle("salvo", estado === "salvo");
+        }
+
+        // Estado conforme o que está digitado agora × o que está gravado.
+        function atualizarEstadoDigitado() {
+          const c = inputCasa.value.trim(), f = inputFora.value.trim();
+          if (c === "" && f === "") mostrarEstado(ultimoSalvo ? "apagado" : "vazio");
+          else if (c === "" || f === "") mostrarEstado("incompleto");
+          else if (`${lerPlacar(inputCasa)}x${lerPlacar(inputFora)}` === ultimoSalvo) mostrarEstado("salvo");
+          else mostrarEstado("salvando");
+        }
+        let salvando = false;
+        let salvarDeNovo = false; // o placar mudou enquanto um salvamento estava em andamento
+        let timerDigitacao = null;
+        let ultimoSalvo = meuPalpite ? `${meuPalpite.placarCasa}x${meuPalpite.placarFora}` : null;
+
+        // Aceita só inteiros de 0 a 99 (mesma regra do Firestore).
+        function lerPlacar(input) {
+          const valor = input.value.trim();
+          return /^\d{1,2}$/.test(valor) ? parseInt(valor, 10) : null;
+        }
+
+        async function salvarPalpiteAutomatico() {
+          clearTimeout(timerDigitacao);
+
+          // Revalida o prazo no instante da mudança. A garantia final, à prova de
+          // DevTools, vem das Firestore Security Rules — isto é só feedback imediato.
+          if (!jogoAindaAberto(data)) {
+            showGlobalMessage("O prazo para esse palpite encerrou.", "error");
+            renderDiaAtual();
+            return;
+          }
+
+          // Só salva quando os dois campos estiverem preenchidos.
+          if (inputCasa.value.trim() === "" || inputFora.value.trim() === "") {
+            atualizarEstadoDigitado();
+            return;
+          }
+
+          const placarCasa = lerPlacar(inputCasa);
+          const placarFora = lerPlacar(inputFora);
+          if (placarCasa === null || placarFora === null) {
+            showGlobalMessage("O placar deve ser um número inteiro de 0 a 99.", "error");
+            mostrarEstado("erro");
+            return;
+          }
+
+          const chave = `${placarCasa}x${placarFora}`;
+          if (chave === ultimoSalvo) {
+            mostrarEstado("salvo");
+            return;
+          }
+
+          if (salvando) {
+            salvarDeNovo = true;
+            return;
+          }
+          salvando = true;
+          mostrarEstado("salvando");
+          try {
+            const palpiteId = `${currentUser.uid}_${gameId}`;
+            await setDoc(doc(db, "palpites", palpiteId), {
+              userId: currentUser.uid,
+              gameId,
+              placarCasa,
+              placarFora
+            });
+            ultimoSalvo = chave;
+            meusPalpites.set(gameId, { placarCasa, placarFora });
+            atualizarEstadoDigitado(); // "Salvo", ou "Salvando" se já mudaram de novo
+            card.classList.remove("pendente");
+            const statusEl = card.querySelector(".jogo-status");
+            statusEl.textContent = "Aberto";
+            statusEl.className = "jogo-status aberto";
+            atualizarPendentes();
+            showGlobalMessage(`Palpite salvo: ${data.timeCasa} ${placarCasa} x ${placarFora} ${data.timeFora}.`, "success");
+          } catch (err) {
+            console.error(err);
+            if (err.code === "permission-denied") {
+              showGlobalMessage("O prazo para esse palpite encerrou.", "error");
+              renderDiaAtual();
+            } else {
+              showGlobalMessage("Erro ao salvar palpite: " + err.message, "error");
+              mostrarEstado("erro");
+            }
+          } finally {
+            salvando = false;
+            if (salvarDeNovo) {
+              salvarDeNovo = false;
+              salvarPalpiteAutomatico();
+            }
+          }
+        }
+
+        // Salva sozinho logo depois que a pessoa para de digitar (sem precisar
+        // clicar fora do campo) e também ao sair do campo.
+        function agendarSalvamento() {
+          clearTimeout(timerDigitacao);
+          timerDigitacao = setTimeout(salvarPalpiteAutomatico, 800);
+        }
+
+        [inputCasa, inputFora].forEach((input) => {
+          input.addEventListener("input", () => {
+            pularAoDigitar(input);
+            atualizarEstadoDigitado();
+            agendarSalvamento();
+          });
+          input.addEventListener("change", salvarPalpiteAutomatico);
+          input.addEventListener("focus", aoFocarPlacar);
+        });
+        if (ultimoSalvo) mostrarEstado("salvo");
+      } else {
+        const jaComecou = getDataHoraMs(data.dataHora) <= Date.now();
+        let statusTexto;
+        if (data.finalizado) statusTexto = "Fim";
+        else if (jaComecou) statusTexto = "Em jogo";
+        else statusTexto = "Fechado"; // falta 1h ou menos: palpites fechados
+
+        // Vencedor em negrito, perdedor apagado (empate: os dois normais).
+        let classeCasa = "", classeFora = "";
+        if (data.finalizado) {
+          const c = Number(data.placarCasa), f = Number(data.placarFora);
+          if (c > f) { classeCasa = "vencedor"; classeFora = "perdedor"; }
+          else if (f > c) { classeCasa = "perdedor"; classeFora = "vencedor"; }
+        }
+        const placarHtml = (valor) => data.finalizado
+          ? `<span class="time-placar">${escapeHtml(valor)}</span>`
+          : `<span class="time-placar vazio">-</span>`;
+
+        card.innerHTML = `
+          <div class="jogo-tempo">
+            <span class="jogo-hora">${formatHora(data.dataHora)}</span>
+            <span class="jogo-status">${statusTexto}</span>
+          </div>
+          <div class="jogo-times">
+            <div class="time-linha ${classeCasa}">
+              ${escudoHtml(data.timeCasa)}
+              <span class="time-nome">${escapeHtml(data.timeCasa)}</span>
+              ${placarHtml(data.placarCasa)}
+            </div>
+            <div class="time-linha ${classeFora}">
+              ${escudoHtml(data.timeFora)}
+              <span class="time-nome">${escapeHtml(data.timeFora)}</span>
+              ${placarHtml(data.placarFora)}
+            </div>
+          </div>
+        `;
+        card.title = "Ver os palpites deste jogo";
+
+        card.addEventListener("click", () => abrirModalPalpites(gameId, data));
+      }
+
+      return card;
+    }
+
+    // ---------- Modal de palpites do jogo ----------
+    const modalOverlay = document.getElementById("palpitesModalOverlay");
+    const modalConfronto = document.getElementById("modalConfronto");
+    const modalResultado = document.getElementById("modalResultado");
+    const modalTableBody = document.getElementById("modalTableBody");
+    const modalCloseBtn = document.getElementById("modalCloseBtn");
+
+    function fecharModal() {
+      modalOverlay.classList.remove("active");
+    }
+
+    modalCloseBtn.addEventListener("click", fecharModal);
+    modalOverlay.addEventListener("click", (e) => {
+      if (e.target === modalOverlay) fecharModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        fecharModal();
+        fecharHistorico();
+        fecharPerfil();
+      }
+    });
+
+    async function abrirModalPalpites(gameId, data) {
+      modalConfronto.textContent = `${data.timeCasa} × ${data.timeFora}`;
+      document.querySelector(".modal-titulo").textContent =
+        data.rodada ? `Rodada ${data.rodada} · Palpites do jogo` : "Palpites do jogo";
+      modalResultado.textContent = data.finalizado
+        ? `${data.placarCasa} – ${data.placarFora}`
+        : "Aguardando resultado";
+
+      modalTableBody.innerHTML = `<tr><td colspan="5" class="empty-msg">Carregando...</td></tr>`;
+      modalOverlay.classList.add("active");
+
+      const doResumo = data.finalizado && palpitesResumoPorJogo?.get(gameId);
+      const docsPalpites = doResumo
+        ? doResumo
+        : (await getTodosPalpites(gameId)).docs.map((d) => d.data());
+      const linhas = [];
+      docsPalpites.forEach((pd) => {
+        linhas.push({
+          uid: pd.userId,
+          nome: participantesNomes.get(pd.userId) || "Participante",
+          placarCasa: pd.placarCasa,
+          placarFora: pd.placarFora,
+          pontos: Number(pd.pontos) || 0,
+          acertoExato: !!pd.acertoExato,
+          acertoResultado: !!pd.acertoResultado
+        });
+      });
+
+      linhas.sort((a, b) => {
+        if (data.finalizado && b.pontos !== a.pontos) return b.pontos - a.pontos;
+        return a.nome.localeCompare(b.nome, "pt-BR");
+      });
+
+      if (linhas.length === 0) {
+        modalTableBody.innerHTML = `<tr><td colspan="5" class="empty-msg">Nenhum palpite registrado para esse jogo.</td></tr>`;
+        return;
+      }
+
+      modalTableBody.innerHTML = linhas
+        .map((l, idx) => {
+          const isUsuario = l.uid === currentUser.uid;
+          let tipoHtml = "-";
+          let pontosHtml = "-";
+
+          if (data.finalizado) {
+            tipoHtml = badgeCategoria(categoriaDe(l, data));
+            pontosHtml = `${l.pontos} pts`;
+          }
+
+          return `
+            <tr class="${isUsuario ? "linha-usuario" : ""}">
+              <td>${idx + 1}</td>
+              <td><span class="nome-com-avatar">${avatarHtml(l.uid, l.nome)}${escapeHtml(l.nome)}</span></td>
+              <td>${escapeHtml(l.placarCasa)} x ${escapeHtml(l.placarFora)}</td>
+              <td>${tipoHtml}</td>
+              <td>${pontosHtml}</td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    // ---------- Ranking ----------
+    // Os dados são carregados uma vez e reaproveitados pelo ranking geral, pelo
+    // ranking da rodada, pelo histórico de cada participante e pelo WhatsApp.
+    let dadosRanking = null; // { usuarios: Map uid->{nome}, palpites: [], respostasBonus: [] }
+    let rankingExibido = [];
+    const rankingFiltro = document.getElementById("rankingFiltro");
+
+    // Palpites de jogos finalizados vindos do ranking pronto: gameId -> [palpite, ...]
+    let palpitesResumoPorJogo = null;
+
+    async function carregarRanking() {
+      const usuarios = new Map();
+      usuariosDocs.forEach(({ id, data }) => {
+        usuarios.set(id, { nome: participantesNomes.get(id) || data.nome || data.email || "Participante" });
+      });
+      const jogosFinalizadosIds = allJogos.filter((j) => j.data.finalizado).map((j) => j.id);
+
+      // 1º: ranking pronto, gravado pelo admin (1 leitura só).
+      let resumo = null;
+      try {
+        const snap = await getDoc(doc(db, "resumo", "ranking"));
+        if (snap.exists()) resumo = snap.data();
+      } catch (err) {
+        console.warn("Ranking pronto indisponível, calculando pelo jeito antigo:", err);
+      }
+
+      if (resumo) {
+        const palpites = [];
+        palpitesResumoPorJogo = new Map();
+        Object.entries(resumo.palpites || {}).forEach(([gameId, porUsuario]) => {
+          const lista = [];
+          Object.entries(porUsuario || {}).forEach(([userId, v]) => {
+            const [placarCasa, placarFora, pontos, cat] = v;
+            const palpite = { userId, gameId, placarCasa, placarFora, pontos,
+              acertoExato: cat === 2 || CATEGORIAS_EXATAS.includes(cat),
+              acertoResultado: cat === 1 || CATEGORIAS_RESULTADO.includes(cat) };
+            palpites.push(palpite);
+            lista.push(palpite);
+          });
+          palpitesResumoPorJogo.set(gameId, lista);
+        });
+
+        const respostasBonus = [];
+        const perguntasNoResumo = new Set(Object.keys(resumo.bonus || {}));
+        Object.entries(resumo.bonus || {}).forEach(([perguntaId, porUsuario]) => {
+          Object.entries(porUsuario || {}).forEach(([userId, [resposta, pontos]]) => {
+            respostasBonus.push({ userId, perguntaId, resposta, ...(typeof pontos === "number" ? { pontos } : {}) });
+          });
+        });
+        // Pergunta que encerrou depois do último cálculo: busca só ela.
+        const faltando = bonusPerguntas.filter((q) => bonusFechado(q) && !perguntasNoResumo.has(q.id));
+        const extras = await Promise.all(faltando.map((q) => getRespostasBonus(q.id).catch(() => null)));
+        extras.forEach((snap) => snap && snap.forEach((d) => respostasBonus.push(d.data())));
+
+        dadosRanking = { usuarios, palpites, respostasBonus };
+        preencherFiltroRanking();
+        renderStats(usuarios.size, jogosFinalizadosIds.length, calcularRanking("geral"));
+        renderRankingAtual();
+        return;
+      }
+
+      // 2º (reserva): sem ranking pronto, busca os palpites jogo a jogo.
+      palpitesResumoPorJogo = null;
+
+      // As regras do Firestore não deixam o participante listar a coleção
+      // "palpites" inteira (ele não pode ver palpites de jogos ainda abertos).
+      // Por isso buscamos os palpites jogo a jogo, só dos jogos finalizados —
+      // que são os únicos que valem pontos.
+      const palpitesSnaps = await Promise.all(
+        jogosFinalizadosIds.map((gameId) => getTodosPalpites(gameId))
+      );
+      const palpites = [];
+      palpitesSnaps.forEach((snap) => snap.forEach((d) => palpites.push(d.data())));
+
+      // Bônus: só perguntas com prazo encerrado (antes disso as respostas são secretas).
+      const respostasSnaps = await Promise.all(
+        bonusPerguntas.filter(bonusFechado).map((p) =>
+          getRespostasBonus(p.id).catch((err) => { console.error(err); return null; })
+        )
+      );
+      const respostasBonus = [];
+      respostasSnaps.forEach((snap) => snap && snap.forEach((d) => respostasBonus.push(d.data())));
+
+      dadosRanking = { usuarios, palpites, respostasBonus };
+
+      preencherFiltroRanking();
+      renderStats(usuarios.size, jogosFinalizadosIds.length, calcularRanking("geral"));
+      renderRankingAtual();
+    }
+
+    // filtro: "geral" ou o número da rodada (como texto)
+    function calcularRanking(filtro) {
+      return montarRanking({
+        ...dadosRanking,
+        jogos: new Map(allJogos.map((j) => [j.id, j.data])),
+        filtro
+      });
+    }
+
+    function preencherFiltroRanking() {
+      const atual = rankingFiltro.value || "geral";
+      const rodadas = [...new Set(
+        allJogos.filter((j) => j.data.finalizado && j.data.rodada).map((j) => Number(j.data.rodada))
+      )].sort((a, b) => a - b);
+      rankingFiltro.innerHTML =
+        `<option value="geral">Geral</option>` +
+        rodadas.map((r) => `<option value="${r}">Rodada ${r}</option>`).join("");
+      rankingFiltro.value = [...rankingFiltro.options].some((o) => o.value === atual) ? atual : "geral";
+    }
+
+    function tituloRanking(filtro) {
+      return filtro === "geral" ? "Classificação geral" : `Rodada ${filtro}`;
+    }
+
+    function renderRankingAtual() {
+      if (!dadosRanking) return;
+      const filtro = rankingFiltro.value || "geral";
+      document.getElementById("rankingTitulo").textContent = tituloRanking(filtro);
+      rankingExibido = calcularRanking(filtro);
+      renderRanking(rankingExibido);
+    }
+
+    rankingFiltro.addEventListener("change", renderRankingAtual);
+
+    function renderStats(totalParticipantes, totalJogosFinalizados, ranking) {
+      document.getElementById("statParticipantes").textContent = totalParticipantes;
+      document.getElementById("statJogosFinalizados").textContent = totalJogosFinalizados;
+
+      const lideres = ranking.filter((r) => r.posicao === 1 && r.pontos > 0);
+      if (lideres.length > 0) {
+        let nomeLider;
+        if (lideres.length === 1) nomeLider = lideres[0].nome;
+        else if (lideres.length === 2) nomeLider = `${lideres[0].nome} e ${lideres[1].nome}`;
+        else nomeLider = `${lideres.length} empatados`;
+        document.getElementById("statLiderNome").textContent = nomeLider;
+        document.getElementById("statLiderPontos").textContent = `${lideres[0].pontos} pontos`;
+      } else {
+        document.getElementById("statLiderNome").textContent = "-";
+        document.getElementById("statLiderPontos").textContent = "";
+      }
+    }
+
+    function renderRanking(ranking) {
+      const lista = document.getElementById("listaRanking");
+      const emptyMsg = document.getElementById("rankingEmptyMsg");
+
+      lista.innerHTML = "";
+      emptyMsg.style.display = ranking.length === 0 ? "block" : "none";
+      emptyMsg.textContent = "Nenhum participante cadastrado ainda.";
+
+      const maxPontos = Math.max(1, ...ranking.map((r) => r.pontos));
+
+      ranking.forEach((r) => {
+        const posicao = r.posicao;
+        // Medalha só para quem já tem pontos (antes do 1º resultado todos empatam em 0).
+        const temMedalha = posicao <= 3 && r.pontos > 0;
+        const tr = document.createElement("tr");
+        if (temMedalha) tr.classList.add(`posicao-${posicao}`);
+        if (r.uid === currentUser.uid) tr.classList.add("linha-usuario");
+
+        const posicaoTexto = temMedalha ? iconePodio(posicao) : `${posicao}º`;
+        const larguraBarra = Math.round((r.pontos / maxPontos) * 100);
+        const bonusTexto = r.pontosBonus > 0 ? `<span class="pontos-bonus">(+${r.pontosBonus} bônus)</span>` : "";
+
+        tr.innerHTML = `
+          <td class="posicao-cel">${posicaoTexto}</td>
+          <td class="nome-participante"><button type="button" class="nome-btn">${avatarHtml(r.uid, r.nome)}${nomeComCadastroHtml(r.uid, r.nome)}${timeCoracaoHtml(r.uid)}</button></td>
+          <td class="pontos-col">
+            <div class="pontos-valor">${r.pontos} pts${bonusTexto}</div>
+            <div class="barra-bg"><div class="barra-fill" style="width:${larguraBarra}%"></div></div>
+          </td>
+          <td class="acertos-num">${r.acertosExatos}</td>
+          <td class="acertos-num">${r.acertosResultado}</td>
+        `;
+        tr.querySelector(".nome-btn").addEventListener("click", () => abrirHistorico(r.uid));
+        lista.appendChild(tr);
+      });
+    }
+
+    // ---------- Compartilhar no WhatsApp ----------
+    document.getElementById("whatsappBtn").addEventListener("click", () => {
+      if (!rankingExibido.length) return;
+      const filtro = rankingFiltro.value || "geral";
+      // Só caracteres simples: emojis "grandes" (medalhas, troféu) chegam
+      // quebrados (�) pelo link do WhatsApp em alguns aparelhos.
+      // *texto* = negrito e _texto_ = itálico no WhatsApp.
+      const linhas = rankingExibido.map((r) => {
+        const pts = `${r.pontos} pt${r.pontos === 1 ? "" : "s"}`;
+        return r.posicao <= 3 && r.pontos > 0
+          ? `*${r.posicao}º  ${r.nome}*  ·  ${pts}`
+          : `${r.posicao}º  ${r.nome}  ·  ${pts}`;
+      });
+      const link = ROTAS.login;
+      const texto =
+        `*BOTECO DO FRANCIS*\n_${tituloRanking(filtro)}_\n\n` +
+        linhas.join("\n") +
+        `\n\n──────────\nFaça seus palpites:\n${link}`;
+      window.open("https://wa.me/?text=" + encodeURIComponent(texto), "_blank", "noopener");
+    });
+
+    // ---------- Histórico de um participante ----------
+    const historicoOverlay = document.getElementById("historicoModalOverlay");
+
+    function fecharHistorico() {
+      historicoOverlay.classList.remove("active");
+    }
+    document.getElementById("historicoCloseBtn").addEventListener("click", fecharHistorico);
+    historicoOverlay.addEventListener("click", (e) => {
+      if (e.target === historicoOverlay) fecharHistorico();
+    });
+
+    function abrirHistorico(uid) {
+      if (!dadosRanking) return;
+      const { usuarios, palpites, respostasBonus } = dadosRanking;
+      const geral = calcularRanking("geral").find((r) => r.uid === uid);
+      const nomeHist = usuarios.get(uid)?.nome || "Participante";
+      document.getElementById("historicoNome").innerHTML =
+        `<span class="nome-com-avatar">${avatarHtml(uid, nomeHist)}${nomeComCadastroHtml(uid, nomeHist)}${timeCoracaoHtml(uid)}</span>`;
+      document.getElementById("historicoTotal").textContent = geral ? `${geral.pontos} pts` : "";
+
+      const finalizados = allJogos
+        .filter((j) => j.data.finalizado)
+        .sort((a, b) => getDataHoraMs(b.data.dataHora) - getDataHoraMs(a.data.dataHora));
+      const palpitesDoUsuario = new Map(
+        palpites.filter((p) => p.userId === uid).map((p) => [p.gameId, p])
+      );
+
+      const corpo = document.getElementById("historicoTableBody");
+      if (finalizados.length === 0) {
+        corpo.innerHTML = `<tr><td colspan="4" class="empty-msg">Nenhum jogo encerrado ainda.</td></tr>`;
+      } else {
+        corpo.innerHTML = finalizados.map((j) => {
+          const d = j.data;
+          const p = palpitesDoUsuario.get(j.id);
+          const tipo = p ? badgeCategoria(categoriaDe(p, d)) : "";
+          const dt = typeof d.dataHora?.toDate === "function" ? d.dataHora.toDate() : new Date(d.dataHora);
+          const dataTexto = dt.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+          return `
+            <tr>
+              <td>${dataTexto}${d.rodada ? `<div class="historico-placar">R${escapeHtml(d.rodada)}</div>` : ""}</td>
+              <td>${escapeHtml(d.timeCasa)} x ${escapeHtml(d.timeFora)}
+                <div class="historico-placar">Resultado: ${escapeHtml(d.placarCasa)} x ${escapeHtml(d.placarFora)}</div></td>
+              <td>${p ? `${escapeHtml(p.placarCasa)} x ${escapeHtml(p.placarFora)}` : `<span class="historico-placar">sem palpite</span>`}</td>
+              <td>${p ? `${Number(p.pontos) || 0} ${tipo}` : "0"}</td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      const bonusDiv = document.getElementById("historicoBonus");
+      const fechadas = bonusPerguntas.filter(bonusFechado);
+      if (fechadas.length === 0) {
+        bonusDiv.innerHTML = "";
+      } else {
+        bonusDiv.innerHTML = `
+          <h3>Bônus</h3>
+          <div class="table-scroll">
+            <table class="modal-table">
+              <thead><tr><th>Pergunta</th><th>Resposta</th><th>Pts</th></tr></thead>
+              <tbody>
+                ${fechadas.map((pq) => {
+                  const r = respostasBonus.find((x) => x.userId === uid && x.perguntaId === pq.id);
+                  const pts = r && typeof r.pontos === "number" ? r.pontos : "-";
+                  return `<tr><td>${escapeHtml(pq.texto)}</td><td>${r ? escapeHtml(r.resposta) : `<span class="historico-placar">sem resposta</span>`}</td><td>${pts}</td></tr>`;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      historicoOverlay.classList.add("active");
+    }
+
+    // ---------- Bônus ----------
+    function bonusFechado(p) {
+      return !(p.prazoMs > Date.now());
+    }
+
+    function getRespostasBonus(perguntaId) {
+      return getDocs(query(collection(db, "bonusRespostas"), where("perguntaId", "==", perguntaId)));
+    }
+
+    async function loadBonus() {
+      try {
+        const snap = await getDocs(collection(db, "bonusPerguntas"));
+        bonusPerguntas = snap.docs
+          .map((d) => ({ id: d.id, ...d.data(), prazoMs: getDataHoraMs(d.data().prazo) }))
+          // Abertas primeiro (prazo mais próximo no topo), depois as encerradas (mais recentes no topo).
+          .sort((a, b) => {
+            const fa = bonusFechado(a), fb = bonusFechado(b);
+            if (fa !== fb) return fa ? 1 : -1;
+            return fa ? b.prazoMs - a.prazoMs : a.prazoMs - b.prazoMs;
+          });
+
+        const minhas = await getDocs(
+          query(collection(db, "bonusRespostas"), where("userId", "==", currentUser.uid))
+        );
+        minhasRespostas = new Map();
+        minhas.forEach((d) => minhasRespostas.set(d.data().perguntaId, d.data()));
+        bonusDisponivel = true;
+      } catch (err) {
+        // Provavelmente as regras novas do Firestore ainda não foram publicadas.
+        console.error(err);
+        bonusPerguntas = [];
+        bonusDisponivel = false;
+      }
+    }
+
+    function nomesDosTimes() {
+      const nomes = new Set();
+      allJogos.forEach((j) => { nomes.add(j.data.timeCasa); nomes.add(j.data.timeFora); });
+      return [...nomes].filter(Boolean).sort((a, b) => a.localeCompare(b, "pt-BR"));
+    }
+
+    function formatPrazoBonus(p) {
+      const dt = new Date(p.prazoMs);
+      if (isNaN(dt.getTime())) return "sem prazo definido";
+      return dt.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+    }
+
+    function renderBonus() {
+      const lista = document.getElementById("listaBonus");
+      const vazio = document.getElementById("bonusEmptyMsg");
+      lista.innerHTML = "";
+
+      if (!bonusDisponivel) {
+        vazio.style.display = "block";
+        vazio.textContent = "As perguntas bônus ainda não estão disponíveis.";
+        return;
+      }
+      vazio.style.display = bonusPerguntas.length === 0 ? "block" : "none";
+      vazio.textContent = "Nenhuma pergunta bônus cadastrada ainda.";
+
+      const times = nomesDosTimes();
+
+      bonusPerguntas.forEach((p) => {
+        const minha = minhasRespostas.get(p.id);
+        const fechada = bonusFechado(p);
+        const card = document.createElement("div");
+        card.className = "bonus-card" + (!fechada && !minha ? " pendente" : "");
+
+        let corpo;
+        if (!fechada) {
+          const usarLista = p.tipo === "time" && times.length > 0;
+          const campo = usarLista
+            ? `<select data-resposta><option value="">Escolha um time…</option>${times
+                .map((t) => `<option value="${escapeHtml(t)}" ${minha?.resposta === t ? "selected" : ""}>${escapeHtml(t)}</option>`)
+                .join("")}</select>`
+            : `<input type="text" data-resposta maxlength="60" placeholder="Sua resposta" value="${escapeHtml(minha?.resposta ?? "")}">`;
+          corpo = `
+            <div class="bonus-form">${campo}<button type="button" data-salvar>Salvar</button></div>
+            <div class="bonus-status" data-status>${minha ? `Resposta salva: <strong>${escapeHtml(minha.resposta)}</strong>` : "Você ainda não respondeu."}</div>
+          `;
+        } else {
+          let resultado = "";
+          if (minha && typeof minha.pontos === "number") {
+            resultado = minha.pontos > 0
+              ? ` <span class="bonus-acertou">✓ +${minha.pontos} pts</span>`
+              : ` <span class="bonus-errou">✗ 0 pts</span>`;
+          } else if (minha) {
+            resultado = " (aguardando correção)";
+          }
+          corpo = `
+            <div class="bonus-status">Sua resposta: ${minha ? `<strong>${escapeHtml(minha.resposta)}</strong>${resultado}` : "não respondeu"}</div>
+            <button type="button" class="link-btn" data-ver-todas>Ver respostas de todos</button>
+            <div class="bonus-todas" data-todas></div>
+          `;
+        }
+
+        card.innerHTML = `
+          <div class="bonus-topo">
+            <span class="bonus-texto">${escapeHtml(p.texto)}</span>
+            <span class="bonus-pontos">+${escapeHtml(p.pontos)} pts</span>
+          </div>
+          <div class="bonus-prazo">${fechada ? "Respostas encerradas em " : "Responda até "}${formatPrazoBonus(p)}</div>
+          ${corpo}
+        `;
+
+        if (!fechada) {
+          const campo = card.querySelector("[data-resposta]");
+          const botao = card.querySelector("[data-salvar]");
+          const status = card.querySelector("[data-status]");
+          botao.addEventListener("click", async () => {
+            const resposta = campo.value.trim();
+            if (!resposta) {
+              showGlobalMessage("Preencha a resposta antes de salvar.", "error");
+              return;
+            }
+            if (bonusFechado(p)) {
+              showGlobalMessage("O prazo dessa pergunta encerrou.", "error");
+              renderBonus();
+              return;
+            }
+            botao.disabled = true;
+            try {
+              const dados = { userId: currentUser.uid, perguntaId: p.id, resposta };
+              await setDoc(doc(db, "bonusRespostas", `${currentUser.uid}_${p.id}`), dados);
+              minhasRespostas.set(p.id, dados);
+              status.innerHTML = `Resposta salva: <strong>${escapeHtml(resposta)}</strong>`;
+              card.classList.remove("pendente");
+              atualizarPendentes();
+              showGlobalMessage("Resposta do bônus salva.", "success");
+            } catch (err) {
+              console.error(err);
+              if (err.code === "permission-denied") {
+                showGlobalMessage("Não foi possível salvar: o prazo dessa pergunta pode ter encerrado.", "error");
+              } else {
+                showGlobalMessage("Erro ao salvar resposta: " + err.message, "error");
+              }
+            } finally {
+              botao.disabled = false;
+            }
+          });
+        } else {
+          const botao = card.querySelector("[data-ver-todas]");
+          const destino = card.querySelector("[data-todas]");
+          botao.addEventListener("click", async () => {
+            botao.disabled = true;
+            destino.textContent = "Carregando...";
+            try {
+              const snap = await getRespostasBonus(p.id);
+              const linhas = [];
+              snap.forEach((d) => linhas.push(d.data()));
+              linhas.sort((a, b) =>
+                (participantesNomes.get(a.userId) || "").localeCompare(participantesNomes.get(b.userId) || "", "pt-BR"));
+              destino.innerHTML = linhas.length === 0
+                ? "Ninguém respondeu essa pergunta."
+                : `<ul>${linhas.map((r) => {
+                    const marca = typeof r.pontos === "number" ? (r.pontos > 0 ? " <span class=\"bonus-acertou\">✓</span>" : "") : "";
+                    return `<li><strong>${escapeHtml(participantesNomes.get(r.userId) || "Participante")}:</strong> ${escapeHtml(r.resposta)}${marca}</li>`;
+                  }).join("")}</ul>`;
+              botao.hidden = true;
+            } catch (err) {
+              console.error(err);
+              destino.textContent = "Erro ao carregar as respostas.";
+              botao.disabled = false;
+            }
+          });
+        }
+
+        lista.appendChild(card);
+      });
+    }
+
+    function renderRegrasBonus() {
+      const destino = document.getElementById("regrasBonus");
+      if (!bonusDisponivel || bonusPerguntas.length === 0) {
+        destino.innerHTML = `<p class="texto-intro">Nenhuma pergunta bônus cadastrada ainda. Quando houver, elas aparecem na aba <strong>Bônus</strong> com o prazo e os pontos de cada uma.</p>`;
+        return;
+      }
+      destino.innerHTML = `
+        <ul>
+          <li>Cada pergunta tem um prazo para resposta. Depois dele, a resposta fica travada e as respostas de todos ficam visíveis.</li>
+          <li>Quando o resultado sair, o administrador corrige e os pontos entram no ranking geral.</li>
+        </ul>
+        <table class="regras-tabela" style="margin-top:10px;">
+          <thead><tr><th>Pergunta</th><th>Pontos</th><th>Prazo</th></tr></thead>
+          <tbody>
+            ${bonusPerguntas.map((p) => `<tr><td>${escapeHtml(p.texto)}</td><td><strong>${escapeHtml(p.pontos)}</strong></td><td>${formatPrazoBonus(p)}</td></tr>`).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    // ---------- Aviso de palpites pendentes ----------
+    let proximoPendente = null;
+
+    function atualizarPendentes() {
+      const aviso = document.getElementById("avisoPendentes");
+      const badgePalpites = document.getElementById("badgePalpites");
+      const badgeBonus = document.getElementById("badgeBonus");
+
+      const jogosPendentes = meusPalpitesCarregados
+        ? allJogos
+            .filter((j) => !j.data.finalizado && jogoAindaAberto(j.data) && !meusPalpites.has(j.id))
+            .sort((a, b) => getDataHoraMs(a.data.dataHora) - getDataHoraMs(b.data.dataHora))
+        : [];
+      const bonusPendentes = bonusPerguntas.filter((p) => !bonusFechado(p) && !minhasRespostas.has(p.id));
+
+      badgePalpites.hidden = jogosPendentes.length === 0;
+      badgePalpites.textContent = jogosPendentes.length;
+      badgeBonus.hidden = bonusPendentes.length === 0;
+      badgeBonus.textContent = bonusPendentes.length;
+
+      if (jogosPendentes.length === 0 && bonusPendentes.length === 0) {
+        aviso.hidden = true;
+        proximoPendente = null;
+        return;
+      }
+
+      const partes = [];
+      if (jogosPendentes.length > 0) {
+        proximoPendente = jogosPendentes[0];
+        const resta = getDataHoraMs(proximoPendente.data.dataHora) - UMA_HORA_MS - Date.now();
+        partes.push(
+          `Você ainda não palpitou em <strong>${jogosPendentes.length} jogo${jogosPendentes.length > 1 ? "s" : ""}</strong>. ` +
+          `O próximo (${escapeHtml(proximoPendente.data.timeCasa)} x ${escapeHtml(proximoPendente.data.timeFora)}) fecha em <strong>${formatDuracao(resta)}</strong>.`
+        );
+      } else {
+        proximoPendente = null;
+      }
+      if (bonusPendentes.length > 0) {
+        partes.push(
+          `${partes.length ? "Também há" : "Há"} <strong>${bonusPendentes.length} pergunta${bonusPendentes.length > 1 ? "s" : ""} bônus</strong> sem resposta.`
+        );
+      }
+
+      document.getElementById("avisoPendentesTexto").innerHTML = partes.join(" ");
+      document.getElementById("irProximoPendenteBtn").hidden = !proximoPendente;
+      document.getElementById("irBonusBtn").hidden = bonusPendentes.length === 0;
+      aviso.hidden = false;
+    }
+
+    document.getElementById("irProximoPendenteBtn").addEventListener("click", () => {
+      if (!proximoPendente) return;
+      const idx = diasDisponiveis.indexOf(getDataKey(proximoPendente.data.dataHora));
+      if (idx !== -1) {
+        currentDiaIndex = idx;
+        renderDiaAtual();
+      }
+    });
+
+    document.getElementById("irBonusBtn").addEventListener("click", () => {
+      document.querySelector('.tab-btn[data-tab="bonus"]').click();
+    });
+
+    // ---------- Relógio do prazo ----------
+    // A cada 30 s atualiza o "fecha em..." dos jogos abertos. Quando um prazo
+    // termina, redesenha o dia para o jogo aparecer como fechado.
+    setInterval(() => {
+      let algumExpirou = false;
+      document.querySelectorAll(".jogo-prazo[data-fecha]").forEach((el) => {
+        const resta = Number(el.dataset.fecha) - Date.now();
+        if (resta <= 0) {
+          algumExpirou = true;
+        } else {
+          el.textContent = formatDuracao(resta);
+          el.classList.toggle("urgente", resta < 3 * UMA_HORA_MS);
+        }
+      });
+      if (algumExpirou && diasDisponiveis.length > 0) renderDiaAtual();
+      const algumBonusExpirou = bonusPerguntas.some(
+        (p) => p.prazoMs <= Date.now() && p.prazoMs > Date.now() - 30000
+      );
+      if (algumBonusExpirou) renderBonus();
+      if (currentUser) atualizarPendentes();
+    }, 30000);
+  </script>
+
+</body>
+</html>
