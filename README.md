@@ -32,7 +32,8 @@ js/
     palpites.js            palpites ("<uid>_<jogo>")
     jogos.js               jogos (leitura)
     bonus.js               bonusPerguntas e bonusRespostas
-    resumo.js              resumo/ranking (ranking pronto)
+    resumo.js              resumo/ranking: leitura (participante)
+    ranking-pronto.js      resumo/ranking: cálculo e atualização automática (admin)
 escudos/                   Escudos dos times: escudos/<nome-sem-acento>.png
 tests/                     Testes automáticos
 firestore.rules            Regras de segurança (colar no Console do Firebase)
@@ -59,4 +60,6 @@ dos times do perfil e os serviços (com um banco de mentira, sem internet).
 Rode sempre que mexer em `js/`.
 
 Situação dos serviços: a página do participante já usa só os serviços.
-O painel do admin ainda acessa o Firestore direto (próximas etapas).
+O painel do admin ainda acessa o Firestore direto, mas cada gravação avisa o
+serviço do ranking (avisarGravacao), que recalcula resumo/ranking 2 s depois.
+Próxima etapa: passar as gravações do admin para os serviços.

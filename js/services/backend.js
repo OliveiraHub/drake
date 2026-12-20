@@ -3,7 +3,7 @@
 // Nos testes (tests/), liga-se um banco de mentira, sem internet.
 //
 // O conector precisa ter: db, doc, collection, query, where,
-// getDoc, getDocs, setDoc (mesmos nomes e jeito do Firestore).
+// getDoc, getDocs, setDoc, updateDoc, agora() (mesmos nomes e jeito do Firestore).
 
 let atual = null;
 
@@ -33,6 +33,37 @@ export async function lerVarios(consulta) {
   return snap.docs.map((d) => ({ id: d.id, data: d.data() }));
 }
 
-export function gravar(nomeColecao, id, dados) {
-  return backend().setDoc(ref(nomeColecao, id), dados);
+// ---------- Aviso de gravação ----------
+// Toda gravação feita pelos serviços avisa quem estiver ouvindo (ex.: o
+// recálculo automático do ranking no painel do admin). Gravações feitas
+// fora dos serviços podem avisar chamando avisarGravacao("colecao/id").
+const ouvintes = new Set();
+
+export function aoGravar(fn) {
+  ouvintes.add(fn);
+  return () => ouvintes.delete(fn);
+}
+
+export function avisarGravacao(caminho) {
+  ouvintes.forEach((fn) => {
+    try { fn(caminho); } catch (err) { console.error(err); }
+  });
+}
+
+// { silencioso: true } grava sem avisar (usado pelo próprio recálculo do ranking).
+export async function gravar(nomeColecao, id, dados, { silencioso = false } = {}) {
+  const r = await backend().setDoc(ref(nomeColecao, id), dados);
+  if (!silencioso) avisarGravacao(`${nomeColecao}/${id}`);
+  return r;
+}
+
+export async function atualizar(nomeColecao, id, dados, { silencioso = false } = {}) {
+  const r = await backend().updateDoc(ref(nomeColecao, id), dados);
+  if (!silencioso) avisarGravacao(`${nomeColecao}/${id}`);
+  return r;
+}
+
+// Data/hora "oficial" para gravar (Timestamp do Firestore).
+export function agora() {
+  return backend().agora();
 }

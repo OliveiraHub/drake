@@ -35,6 +35,12 @@ export function criarBancoDeMentira(dadosIniciais = {}) {
     async setDoc(r, dados) {
       gravacoes.push({ caminho: `${r.colecao}/${r.id}`, dados: copiar(dados) });
       gaveta(r.colecao).set(r.id, copiar(dados));
-    }
+    },
+    async updateDoc(r, dados) {
+      if (!gaveta(r.colecao).has(r.id)) throw new Error("Documento não existe: " + r.colecao + "/" + r.id);
+      gravacoes.push({ caminho: `${r.colecao}/${r.id}`, dados: copiar(dados), tipo: "update" });
+      gaveta(r.colecao).set(r.id, { ...gaveta(r.colecao).get(r.id), ...copiar(dados) });
+    },
+    agora: () => "AGORA"
   };
 }
