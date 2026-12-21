@@ -21,6 +21,7 @@ js/
   core/loading.js          "Carregando…" nos botões
   core/session.js          Botão Sair e saída automática após 1 hora parado
   core/olho-senha.js       Botão de olho nos campos de senha
+  core/sw-registro.js      Liga o service worker e mostra a faixa "sem internet"
   features/scoring.js      REGRA DE PONTUAÇÃO (11 categorias)
   features/teams.js        Times do coração, escudos, iniciais e cores
   features/ranking.js      Classificação e desempate
@@ -49,6 +50,9 @@ assets/
   img/                     Logo e ícones do app (logo-256, icon-192, icon-512)
   escudos/                 Escudos dos times: assets/escudos/<nome-sem-acento>.png
 manifest.json              Dados do app instalado no celular (nome, cor, ícones)
+sw.js                      Service worker: guarda uma cópia do site no aparelho
+sw-desligar.js             Botão de emergência do service worker (não é usado normalmente)
+offline.html               Página "sem conexão" (quando a tela nunca foi aberta antes)
 tests/                     Testes automáticos
 firestore.rules            Regras de segurança (colar no Console do Firebase)
 ```
@@ -81,8 +85,9 @@ resumo/ranking 2 s depois quando a alteração afeta o ranking.
 ## Ao mudar um arquivo de estilo (assets/css)
 
 As páginas carregam o CSS com um número de versão, por exemplo
-`base.css?v=1`. Ao alterar um CSS, aumente esse número nas páginas que o usam
-(`?v=2`), para os celulares baixarem a versão nova em vez de usar a guardada.
+`base.css?v=1`. Com o service worker isso já não é obrigatório, mas continua
+útil para quem abre o site pela primeira vez: ao alterar um CSS, aumente esse
+número nas páginas que o usam (`?v=2`).
 
 ## Ao criar uma parte nova em js/pages/
 
@@ -90,3 +95,20 @@ O arquivo de entrada de cada página (js/pages/participante.js ou admin.js)
 precisa importar TODAS as partes, mesmo as que ninguém chama pelo nome
 (ex.: backup.js, que só registra o clique no próprio botão). Parte não
 importada não é carregada pelo navegador, e os botões dela param de funcionar.
+
+## Funcionar sem internet (service worker)
+
+O sw.js guarda uma cópia do site no aparelho:
+- Páginas, código e estilo: SEMPRE busca na internet primeiro (confere se mudou);
+  a cópia só é usada sem conexão. Por isso, ao publicar, quem abrir o site já
+  recebe a versão nova (não precisa esperar os 10 minutos do GitHub).
+- Imagens (logo, ícones, escudos): usa a cópia e atualiza em segundo plano.
+- Firebase (login e banco de dados): não passa pelo service worker.
+- Sem internet: aparece uma faixa avisando; uma tela nunca aberta mostra offline.html.
+
+Ao mudar o próprio sw.js, aumente a VERSAO no topo dele.
+
+**Em caso de problema** (site estranho por causa da cópia guardada): copie todo o
+conteúdo de sw-desligar.js para dentro de sw.js e publique. Cada aparelho apaga
+as cópias e desliga o service worker na próxima visita. Para religar, publique
+o sw.js original com uma VERSAO nova.
