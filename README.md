@@ -24,6 +24,9 @@ js/
   features/scoring.js      REGRA DE PONTUAÇÃO (11 categorias)
   features/teams.js        Times do coração, escudos, iniciais e cores
   features/ranking.js      Classificação e desempate
+  pages/participante.js    Página do participante: login, abas e carga inicial
+  pages/participante/      Uma parte por aba: palpites, ranking, bonus, perfil, regras,
+                           avisos (pendentes e relógio) e comum (dados compartilhados)
   services/                Todo acesso ao banco de dados (Firestore) passa por aqui
     backend.js             Conector trocável (Firebase de verdade ou banco de mentira nos testes)
     firebase-backend.js    Liga o conector ao Firestore (importado pelas páginas)
