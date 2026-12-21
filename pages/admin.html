@@ -882,33 +882,12 @@
       reauthenticateWithCredential,
       updatePassword
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import {
-      getFirestore,
-      doc,
-      getDoc,
-      setDoc as fsSetDoc,
-      collection,
-      addDoc as fsAddDoc,
-      getDocs,
-      query,
-      where,
-      orderBy,
-      updateDoc as fsUpdateDoc,
-      deleteDoc as fsDeleteDoc,
-      Timestamp
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-    // ---------- Ranking pronto (economia de leituras) ----------
-    // O recálculo automático fica em js/services/ranking-pronto.js.
-    // Enquanto o painel ainda grava direto no Firestore (sem serviços), cada
-    // gravação avisa o serviço; ele decide se a alteração afeta o ranking.
-    async function setDoc(ref, ...resto) { const r = await fsSetDoc(ref, ...resto); avisarGravacao(ref.path); return r; }
-    async function addDoc(ref, ...resto) { const r = await fsAddDoc(ref, ...resto); avisarGravacao(ref.path); return r; }
-    async function updateDoc(ref, ...resto) { const r = await fsUpdateDoc(ref, ...resto); avisarGravacao(ref.path); return r; }
-    async function deleteDoc(ref, ...resto) { const r = await fsDeleteDoc(ref, ...resto); avisarGravacao(ref.path); return r; }
+    // O painel não fala mais direto com o banco: tudo passa pelos serviços
+    // (js/services/). Cada gravação feita por eles avisa o recálculo
+    // automático do ranking (js/services/ranking-pronto.js).
 
     // Código compartilhado entre as páginas (pasta js/)
-    import { firebaseConfig, auth, db } from "../js/config/firebase.js";
+    import { firebaseConfig, auth } from "../js/config/firebase.js";
     import { ROTAS } from "../js/config/constants.js";
     import { escapeHtml } from "../js/core/dom.js";
     import { formatDataHora, dataHoraMs } from "../js/core/date.js";
@@ -921,7 +900,6 @@
     import { montarRanking } from "../js/features/ranking.js";
     // Serviços (js/services/)
     import "../js/services/firebase-backend.js";
-    import { avisarGravacao } from "../js/services/backend.js";
     import { lerResumoRanking } from "../js/services/resumo.js";
     import { iniciarRecalculoAutomatico } from "../js/services/ranking-pronto.js";
     import { buscarUsuario, listarUsuariosComEmail, cadastrarParticipante, renomearUsuario, excluirParticipante,
@@ -930,6 +908,7 @@
              editarPergunta, excluirPergunta, salvarCorrecao } from "../js/services/bonus.js";
     import { listarUsuarios } from "../js/services/usuarios.js";
     import { listarTodosPalpites, corrigirPalpite, excluirPalpite } from "../js/services/palpites.js";
+    import { listarPagamentos, marcarPagamento } from "../js/services/pagamentos.js";
     import { listarJogos, cadastrarJogo, importarJogos, salvarJogo, excluirJogo, excluirJogos,
              excluirTodosJogos } from "../js/services/jogos.js";
 
@@ -1116,9 +1095,7 @@
 
     async function loadPagamentos() {
       try {
-        const snap = await getDocs(collection(db, "pagamentos"));
-        pagamentos = new Map();
-        snap.forEach((d) => pagamentos.set(d.id, d.data().pago === true));
+        pagamentos = await listarPagamentos();
         pagamentosDisponivel = true;
       } catch (err) {
         console.error(err);
@@ -1155,7 +1132,7 @@
       cb.addEventListener("change", async () => {
         cb.disabled = true;
         try {
-          await setDoc(doc(db, "pagamentos", uid), { pago: cb.checked, atualizadoEm: Timestamp.now() });
+          await marcarPagamento(uid, cb.checked);
           pagamentos.set(uid, cb.checked);
           atualizarVisual();
           atualizarContagemPagos();
@@ -2328,16 +2305,16 @@
       }
       const pararCarregando = mostrarCarregando(exportarBtn, "Gerando backup…");
       try {
-        const [usuariosLista, jogosSnap, palpitesSnap] = await Promise.all([
+        const [usuariosLista, jogosLista, palpitesLista] = await Promise.all([
           listarUsuariosComEmail(),
-          getDocs(collection(db, "jogos")),
-          getDocs(collection(db, "palpites"))
+          listarJogos(),
+          listarTodosPalpites()
         ]);
-        let perguntasSnap = null, respostasSnap = null;
+        let perguntasLista = null, respostasLista = null;
         try {
-          [perguntasSnap, respostasSnap] = await Promise.all([
-            getDocs(collection(db, "bonusPerguntas")),
-            getDocs(collection(db, "bonusRespostas"))
+          [perguntasLista, respostasLista] = await Promise.all([
+            listarPerguntas(),
+            listarRespostas()
           ]);
         } catch (err) {
           console.warn("Bônus indisponível na exportação:", err);
@@ -2349,21 +2326,21 @@
         const nomeDe = (uid) => usuarios.get(uid)?.nome || usuarios.get(uid)?.email || uid;
 
         const jogos = new Map();
-        jogosSnap.forEach((d) => jogos.set(d.id, d.data()));
+        jogosLista.forEach(({ id, data }) => jogos.set(id, data));
         const jogosOrdenados = [...jogos.entries()].sort((a, b) => dataHoraMs(a[1].dataHora) - dataHoraMs(b[1].dataHora));
         const descJogo = (j) => j ? `${j.timeCasa} x ${j.timeFora}` : "(jogo excluído)";
         const dataDe = (v) => (dataHoraMs(v) ? formatDataHora(v).replace(",", "") : "");
 
         const perguntas = new Map();
-        perguntasSnap?.forEach((d) => perguntas.set(d.id, d.data()));
-        const respostas = respostasSnap ? respostasSnap.docs.map((d) => d.data()) : [];
+        perguntasLista?.forEach((p) => perguntas.set(p.id, p));
+        const respostas = respostasLista ? respostasLista.map((r) => r.data) : [];
 
         // Ranking geral: mesma regra da página do participante (js/features/ranking.js)
         const nomesRanking = new Map();
         usuarios.forEach((u, uid) => nomesRanking.set(uid, { nome: nomeDe(uid) }));
         const ranking = montarRanking({
           usuarios: nomesRanking,
-          palpites: palpitesSnap.docs.map((d) => d.data()),
+          palpites: palpitesLista.map((p) => p.data),
           respostasBonus: respostas,
           jogos,
           filtro: "geral"
@@ -2398,7 +2375,7 @@
         })), [8, 18, 22, 22, 11, 15, 11]);
 
         const ordemJogo = new Map(jogosOrdenados.map(([id], i) => [id, i]));
-        addAba("Palpites", palpitesSnap.docs.map((d) => d.data())
+        addAba("Palpites", palpitesLista.map((p) => p.data)
           .sort((a, b) => (ordemJogo.get(a.gameId) ?? 1e9) - (ordemJogo.get(b.gameId) ?? 1e9) ||
             nomeDe(a.userId).localeCompare(nomeDe(b.userId), "pt-BR"))
           .map((p) => {
@@ -2411,7 +2388,7 @@
             };
           }), [24, 8, 18, 34, 9, 10, 8, 13]);
 
-        if (perguntasSnap) {
+        if (perguntasLista) {
           addAba("Bônus", respostas
             .sort((a, b) => (perguntas.get(a.perguntaId)?.texto || "").localeCompare(perguntas.get(b.perguntaId)?.texto || "", "pt-BR") ||
               nomeDe(a.userId).localeCompare(nomeDe(b.userId), "pt-BR"))

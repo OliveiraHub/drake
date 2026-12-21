@@ -1,7 +1,7 @@
 // Gaveta "palpites": um documento por pessoa por jogo, com o código "<uid>_<jogo>".
 // As regras do Firestore só aceitam placares inteiros de 0 a 99 e só até
 // 1 hora antes do jogo; e só deixam ver palpites dos outros depois que o
-// palpite fecha. Por isso não existe "listar todos os palpites" aqui.
+// palpite fecha. "Listar todos", corrigir e excluir são só do admin (no fim do arquivo).
 import { lerUm, lerVarios, colecao, filtro, gravar, atualizar, excluir } from "./backend.js";
 import { calcularPontuacaoPalpite } from "../features/scoring.js";
 
