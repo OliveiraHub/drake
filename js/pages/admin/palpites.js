@@ -11,6 +11,7 @@ import { showGlobalMessage, lerPlacar } from "./comum.js";
 const listaPalpites = document.getElementById("listaPalpites");
 const palpitesEmptyMsg = document.getElementById("palpitesEmptyMsg");
 const filtroPalpitesParticipante = document.getElementById("filtroPalpitesParticipante");
+const filtroPalpitesRodada = document.getElementById("filtroPalpitesRodada");
 const filtroPalpitesJogo = document.getElementById("filtroPalpitesJogo");
 const atualizarPalpitesBtn = document.getElementById("atualizarPalpitesBtn");
 
@@ -41,9 +42,15 @@ export async function loadPalpites() {
   renderPalpites();
 }
 
+// Valor da rodada usado no filtro: "3", ou "sem" para jogos sem rodada.
+const SEM_RODADA = "sem";
+function rodadaDoJogo(jogo) {
+  return Number.isInteger(jogo?.rodada) ? String(jogo.rodada) : SEM_RODADA;
+}
+
 function preencherFiltrosPalpites() {
   const participanteAtual = filtroPalpitesParticipante.value;
-  const jogoAtual = filtroPalpitesJogo.value;
+  const rodadaAtual = filtroPalpitesRodada.value;
 
   const participantesOrdenados = Object.entries(participantesMap).sort(
     (a, b) => a[1].localeCompare(b[1], "pt-BR")
@@ -53,18 +60,32 @@ function preencherFiltrosPalpites() {
     participantesOrdenados.map(([uid, nome]) => `<option value="${uid}">${escapeHtml(nome)}</option>`).join("");
   filtroPalpitesParticipante.value = participanteAtual;
 
-  const jogosOrdenados = Object.entries(jogosMap).sort(
-    (a, b) => dataHoraMs(b[1].dataHora) - dataHoraMs(a[1].dataHora)
-  );
+  const rodadas = [...new Set(Object.values(jogosMap).map(rodadaDoJogo))]
+    .sort((a, b) => (a === SEM_RODADA) - (b === SEM_RODADA) || Number(a) - Number(b));
+  filtroPalpitesRodada.innerHTML =
+    '<option value="">Todas as rodadas</option>' +
+    rodadas.map((r) => `<option value="${r}">${r === SEM_RODADA ? "Sem rodada" : "Rodada " + r}</option>`).join("");
+  filtroPalpitesRodada.value = rodadas.includes(rodadaAtual) ? rodadaAtual : "";
+
+  preencherFiltroJogo();
+}
+
+// A lista de jogos do filtro mostra só os jogos da rodada escolhida.
+function preencherFiltroJogo() {
+  const jogoAtual = filtroPalpitesJogo.value;
+  const rodada = filtroPalpitesRodada.value;
+  const jogosOrdenados = Object.entries(jogosMap)
+    .filter(([, jogo]) => !rodada || rodadaDoJogo(jogo) === rodada)
+    .sort((a, b) => dataHoraMs(b[1].dataHora) - dataHoraMs(a[1].dataHora));
   filtroPalpitesJogo.innerHTML =
-    '<option value="">Todos os jogos</option>' +
+    `<option value="">${rodada ? "Todos os jogos da rodada" : "Todos os jogos"}</option>` +
     jogosOrdenados
       .map(
         ([id, jogo]) =>
           `<option value="${id}">${escapeHtml(jogo.timeCasa)} x ${escapeHtml(jogo.timeFora)} — ${formatDataHora(jogo.dataHora)}</option>`
       )
       .join("");
-  filtroPalpitesJogo.value = jogoAtual;
+  filtroPalpitesJogo.value = jogosOrdenados.some(([id]) => id === jogoAtual) ? jogoAtual : "";
 }
 
 function criarLinhaPalpite(palpiteId, data, editing) {
@@ -168,10 +189,12 @@ function criarLinhaPalpite(palpiteId, data, editing) {
 
 function renderPalpites() {
   const participanteFiltro = filtroPalpitesParticipante.value;
+  const rodadaFiltro = filtroPalpitesRodada.value;
   const jogoFiltro = filtroPalpitesJogo.value;
 
   const filtrados = palpitesCache.filter(({ data }) => {
     if (participanteFiltro && data.userId !== participanteFiltro) return false;
+    if (rodadaFiltro && rodadaDoJogo(jogosMap[data.gameId]) !== rodadaFiltro) return false;
     if (jogoFiltro && data.gameId !== jogoFiltro) return false;
     return true;
   });
@@ -191,6 +214,10 @@ function renderPalpites() {
 }
 
 filtroPalpitesParticipante.addEventListener("change", renderPalpites);
+filtroPalpitesRodada.addEventListener("change", () => {
+  preencherFiltroJogo();
+  renderPalpites();
+});
 filtroPalpitesJogo.addEventListener("change", renderPalpites);
 atualizarPalpitesBtn.addEventListener("click", () => {
   atualizarPalpitesBtn.disabled = true;
