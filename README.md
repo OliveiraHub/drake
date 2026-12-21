@@ -35,7 +35,14 @@ js/
     bonus.js               bonusPerguntas e bonusRespostas (responder; admin: perguntas e correção)
     resumo.js              resumo/ranking: leitura (participante)
     ranking-pronto.js      resumo/ranking: cálculo e atualização automática (admin)
-escudos/                   Escudos dos times: escudos/<nome-sem-acento>.png
+assets/
+  css/base.css             Estilo comum (cores, topo, abas) do participante e do admin
+  css/participante.css     Estilo só da página do participante
+  css/admin.css            Estilo só do painel do admin
+  css/login.css            Estilo da tela de login
+  img/                     Logo e ícones do app (logo-256, icon-192, icon-512)
+  escudos/                 Escudos dos times: assets/escudos/<nome-sem-acento>.png
+manifest.json              Dados do app instalado no celular (nome, cor, ícones)
 tests/                     Testes automáticos
 firestore.rules            Regras de segurança (colar no Console do Firebase)
 ```
@@ -64,3 +71,9 @@ Situação dos serviços: as duas páginas (participante e admin) usam só os
 serviços; nenhuma fala direto com o Firestore. Cada gravação feita pelos
 serviços avisa o recálculo automático (ranking-pronto.js), que refaz
 resumo/ranking 2 s depois quando a alteração afeta o ranking.
+
+## Ao mudar um arquivo de estilo (assets/css)
+
+As páginas carregam o CSS com um número de versão, por exemplo
+`base.css?v=1`. Ao alterar um CSS, aumente esse número nas páginas que o usam
+(`?v=2`), para os celulares baixarem a versão nova em vez de usar a guardada.

@@ -1,0 +1,156 @@
+/* Estilo comum às páginas do participante e do admin (cores, topo, abas). Carregado antes do CSS de cada página. */
+
+:root {
+  /* Tema claro inspirado no Sofascore */
+  --bg: #edf1f6;
+  --card: #ffffff;
+  --surface: #f5f7fa;
+  --input-bg: #ffffff;
+  --border: #d9dee7;
+  --border-soft: #eceff4;
+  --primary: #374df5;
+  --primary-hover: #2a3ed8;
+  --primary-soft: rgba(55, 77, 245, 0.08);
+  --primary-soft-2: rgba(55, 77, 245, 0.16);
+  --on-primary: #ffffff;
+  --text: #222226;
+  --text-strong: #121217;
+  --text-muted: #6b7385;
+  --success: #0e9f3a;
+  --success-soft: rgba(14, 159, 58, 0.12);
+  --danger: #e53935;
+  --danger-soft: rgba(229, 57, 53, 0.1);
+  --warning: #b57800;
+  --warning-soft: rgba(245, 166, 35, 0.16);
+  --gold: #c99400;
+  --silver: #8a94a3;
+  --bronze: #b06a2c;
+  --shadow: 0 1px 3px rgba(18, 18, 23, 0.08), 0 1px 2px rgba(18, 18, 23, 0.04);
+  --shadow-lg: 0 12px 32px rgba(18, 18, 23, 0.18);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Barlow Condensed", sans-serif;
+}
+header {
+  background: var(--primary);
+  padding: 18px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 2px 10px rgba(55, 77, 245, 0.3);
+}
+header h1 {
+  margin: 0;
+  line-height: 1.1;
+  text-wrap: balance;
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  color: #ffffff;
+}
+.header-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.header-left .logo {
+  height: 72px;
+  width: 72px;
+  object-fit: contain;
+  background: #ffffff;
+  border-radius: 50%;
+  padding: 4px;
+}
+.main-nav {
+  display: flex;
+  gap: 16px;
+}
+.main-nav a {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.75);
+  text-decoration: none;
+  font-weight: 500;
+}
+.main-nav a:hover {
+  color: #ffffff;
+}
+.main-nav a.active {
+  color: #ffffff;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.user-area {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.user-area .user-info {
+  font-size: 15px;
+  color: rgba(255, 255, 255, 0.85);
+}
+button#logoutBtn {
+  padding: 8px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 8px;
+  background: transparent;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+button#logoutBtn:hover {
+  background: #ffffff;
+  color: var(--primary);
+}
+
+main {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 32px 24px 60px;
+}
+
+#globalMessage {
+  margin-bottom: 16px;
+  font-size: 14px;
+  min-height: 18px;
+  font-weight: 600;
+}
+#globalMessage.error { color: var(--danger); }
+#globalMessage.success { color: var(--success); }
+
+.tabs {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 28px;
+  border-bottom: 1px solid var(--border-soft);
+}
+.tab-btn {
+  padding: 10px 18px;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+}
+.tab-btn.active {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+}
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }

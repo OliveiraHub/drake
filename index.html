@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Boteco do Francis</title>
-<link rel="icon" type="image/png" href="logo-256.png">
+<link rel="icon" type="image/png" href="assets/img/logo-256.png">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="assets/img/icon-192.png">
 <meta name="theme-color" content="#374df5">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -14,165 +14,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<style>
-  :root {
-    /* Tema claro inspirado no Sofascore */
-    --bg: #edf1f6;
-    --card: #ffffff;
-    --surface: #f5f7fa;
-    --input-bg: #ffffff;
-    --border: #d9dee7;
-    --border-soft: #eceff4;
-    --primary: #374df5;
-    --primary-hover: #2a3ed8;
-    --primary-soft: rgba(55, 77, 245, 0.08);
-    --primary-soft-2: rgba(55, 77, 245, 0.16);
-    --on-primary: #ffffff;
-    --text: #222226;
-    --text-strong: #121217;
-    --text-muted: #6b7385;
-    --success: #0e9f3a;
-    --success-soft: rgba(14, 159, 58, 0.12);
-    --danger: #e53935;
-    --danger-soft: rgba(229, 57, 53, 0.1);
-    --warning: #b57800;
-    --warning-soft: rgba(245, 166, 35, 0.16);
-    --gold: #c99400;
-    --silver: #8a94a3;
-    --bronze: #b06a2c;
-    --shadow: 0 1px 3px rgba(18, 18, 23, 0.08), 0 1px 2px rgba(18, 18, 23, 0.04);
-    --shadow-lg: 0 12px 32px rgba(18, 18, 23, 0.18);
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--bg);
-    color: var(--text);
-    font-family: "Barlow Condensed", sans-serif;
-  }
-  .card {
-    background: var(--card);
-    border-radius: 14px;
-    padding: 40px 32px;
-    width: 100%;
-    max-width: 380px;
-    box-shadow: var(--shadow);
-    border: 1px solid var(--primary-soft);
-    text-align: center;
-  }
-  .card img.logo {
-    height: 120px;
-    width: 120px;
-    object-fit: contain;
-    margin-bottom: 12px;
-  }
-  .card h1 {
-    font-size: 32px;
-    font-weight: 800;
-    letter-spacing: 0.5px;
-    line-height: 1.1;
-    text-wrap: balance; /* evita o "27" sozinho na segunda linha */
-    margin: 0 0 8px;
-    color: var(--text-strong);
-  }
-  .card p.subtitle {
-    margin: 0 0 28px;
-    color: var(--text-muted);
-    font-size: 14px;
-  }
-  .field {
-    text-align: left;
-    margin-bottom: 14px;
-  }
-  .field label {
-    display: block;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--text-muted);
-    margin-bottom: 6px;
-  }
-  .field input {
-    width: 100%;
-    padding: 10px 12px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background: var(--input-bg);
-    font-size: 15px;
-    font-family: inherit;
-    color: var(--text-strong);
-  }
-  .field input:focus {
-    outline: none;
-    border-color: var(--primary);
-  }
-  button.primary-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    padding: 12px 16px;
-    border: none;
-    border-radius: 8px;
-    background: var(--primary);
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--on-primary);
-    cursor: pointer;
-    transition: background 0.15s ease;
-    margin-top: 4px;
-    font-family: inherit;
-  }
-  button.primary-btn:hover {
-    background: var(--primary-hover);
-  }
-  button.primary-btn:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
-  #message, #trocaSenhaMessage {
-    margin-top: 20px;
-    font-size: 14px;
-    min-height: 18px;
-  }
-  #message.error, #trocaSenhaMessage.error {
-    color: var(--danger);
-  }
-  #message.info, #trocaSenhaMessage.info {
-    color: var(--text-muted);
-  }
-  #message.success {
-    color: var(--success);
-  }
-  .link-btn {
-    background: none;
-    border: none;
-    padding: 0;
-    margin-top: 14px;
-    color: var(--primary);
-    font-family: inherit;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .link-btn:hover { text-decoration: underline; }
-  .link-btn:disabled { opacity: 0.6; cursor: not-allowed; }
-
-  @media (max-width: 400px) {
-    body { padding: 16px; align-items: flex-start; padding-top: 48px; }
-    .card { padding: 28px 22px; }
-    .card h1 { font-size: 28px; }
-    .card img.logo { height: 100px; width: 100px; }
-  }
-</style>
+<link rel="stylesheet" href="assets/css/login.css?v=1">
 </head>
 <body>
 
   <div class="card" id="loginCard">
-    <img class="logo" src="logo-256.png" alt="Boteco do Francis">
+    <img class="logo" src="assets/img/logo-256.png" alt="Boteco do Francis">
     <h1>Boteco do Francis</h1>
     <p class="subtitle">Faça login para acessar o bolão</p>
 
@@ -194,7 +41,7 @@
   </div>
 
   <div class="card" id="trocaSenhaCard" style="display:none;">
-    <img class="logo" src="logo-256.png" alt="Boteco do Francis">
+    <img class="logo" src="assets/img/logo-256.png" alt="Boteco do Francis">
     <h1>Boteco do Francis</h1>
     <p class="subtitle">Este é seu primeiro acesso. Defina uma nova senha para continuar.</p>
 

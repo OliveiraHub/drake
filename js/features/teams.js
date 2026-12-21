@@ -1,6 +1,6 @@
 // Times e escudos.
-// O escudo de cada time é a imagem escudos/<nome-do-time>.png no GitHub.
-// Ex.: "São Paulo" → escudos/sao-paulo.png; "Botafogo-SP" → escudos/botafogo-sp.png.
+// O escudo de cada time é a imagem assets/escudos/<nome-do-time>.png no GitHub.
+// Ex.: "São Paulo" → assets/escudos/sao-paulo.png; "Botafogo-SP" → assets/escudos/botafogo-sp.png.
 // Sem imagem, aparece um círculo colorido com as iniciais.
 import { escapeHtml } from "../core/dom.js";
 
@@ -17,7 +17,7 @@ export const TIMES_DO_CORACAO = [
 
 // Pasta dos escudos, calculada a partir deste arquivo (js/features/), então
 // funciona em qualquer página, esteja ela na raiz ou dentro de pages/.
-const PASTA_ESCUDOS = new URL("../../escudos/", import.meta.url);
+const PASTA_ESCUDOS = new URL("../../assets/escudos/", import.meta.url);
 
 // "São Paulo" → "sao-paulo"
 export function slugTime(nome) {
@@ -44,9 +44,9 @@ export function corTime(nome) {
   return `hsl(${h}, 55%, 45%)`;
 }
 
-// Nome do arquivo, como aparece no GitHub: "escudos/sao-paulo.png"
+// Nome do arquivo, como aparece no GitHub: "assets/escudos/sao-paulo.png"
 export function arquivoEscudo(nome) {
-  return `escudos/${slugTime(nome)}.png`;
+  return `assets/escudos/${slugTime(nome)}.png`;
 }
 
 // Endereço completo da imagem do escudo.

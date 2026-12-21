@@ -9,7 +9,7 @@ test("nome do arquivo do escudo", () => {
   assert.equal(slugTime("Botafogo-SP"), "botafogo-sp");
   assert.equal(slugTime("Atlético-MG"), "atletico-mg");
   assert.equal(slugTime("  Grêmio "), "gremio");
-  assert.equal(arquivoEscudo("Ferroviária"), "escudos/ferroviaria.png");
+  assert.equal(arquivoEscudo("Ferroviária"), "assets/escudos/ferroviaria.png");
 });
 
 test("iniciais do time (quando não há escudo)", () => {
@@ -24,7 +24,7 @@ test("cor do time é sempre a mesma para o mesmo nome", () => {
   assert.match(corTime("Palmeiras"), /^hsl\(\d+, 55%, 45%\)$/);
 });
 
-test("todo time da lista do perfil tem escudo na pasta escudos/", () => {
+test("todo time da lista do perfil tem escudo na pasta assets/escudos/", () => {
   const faltando = TIMES_DO_CORACAO.filter((t) => !existsSync(fileURLToPath(urlEscudo(t))));
   assert.deepEqual(faltando, []);
 });
