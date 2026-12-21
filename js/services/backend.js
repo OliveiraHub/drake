@@ -3,7 +3,8 @@
 // Nos testes (tests/), liga-se um banco de mentira, sem internet.
 //
 // O conector precisa ter: db, doc, collection, query, where,
-// getDoc, getDocs, setDoc, updateDoc, agora() (mesmos nomes e jeito do Firestore).
+// getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, agora(), deData(date)
+// (mesmos nomes e jeito do Firestore).
 
 let atual = null;
 
@@ -63,7 +64,25 @@ export async function atualizar(nomeColecao, id, dados, { silencioso = false } =
   return r;
 }
 
+// Cria documento com código automático e devolve o código.
+export async function adicionar(nomeColecao, dados, { silencioso = false } = {}) {
+  const r = await backend().addDoc(colecao(nomeColecao), dados);
+  if (!silencioso) avisarGravacao(`${nomeColecao}/${r.id}`);
+  return r.id;
+}
+
+export async function excluir(nomeColecao, id, { silencioso = false } = {}) {
+  const r = await backend().deleteDoc(ref(nomeColecao, id));
+  if (!silencioso) avisarGravacao(`${nomeColecao}/${id}`);
+  return r;
+}
+
 // Data/hora "oficial" para gravar (Timestamp do Firestore).
 export function agora() {
   return backend().agora();
+}
+
+// Converte um Date do JavaScript para o formato de data do Firestore.
+export function deData(date) {
+  return backend().deData(date);
 }

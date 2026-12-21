@@ -10,6 +10,7 @@ export function criarBancoDeMentira(dadosIniciais = {}) {
     colecoes[nome] = new Map(Object.entries(docs).map(([id, d]) => [id, copiar(d)]));
   }
   const gravacoes = [];
+  let contador = 0;
   const leituras = [];
   const gaveta = (nome) => (colecoes[nome] ??= new Map());
   const snapDoc = (id, d) => ({ id, data: () => copiar(d), exists: () => d !== undefined });
@@ -41,6 +42,17 @@ export function criarBancoDeMentira(dadosIniciais = {}) {
       gravacoes.push({ caminho: `${r.colecao}/${r.id}`, dados: copiar(dados), tipo: "update" });
       gaveta(r.colecao).set(r.id, { ...gaveta(r.colecao).get(r.id), ...copiar(dados) });
     },
-    agora: () => "AGORA"
+    async addDoc(c, dados) {
+      const id = "novo" + (++contador);
+      gravacoes.push({ caminho: `${c.colecao}/${id}`, dados: copiar(dados), tipo: "add" });
+      gaveta(c.colecao).set(id, copiar(dados));
+      return { id };
+    },
+    async deleteDoc(r) {
+      gravacoes.push({ caminho: `${r.colecao}/${r.id}`, tipo: "delete" });
+      gaveta(r.colecao).delete(r.id);
+    },
+    agora: () => "AGORA",
+    deData: (date) => ({ toDate: () => date, iso: date.toISOString() })
   };
 }

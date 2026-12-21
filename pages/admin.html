@@ -919,6 +919,8 @@
     import { avisarGravacao } from "../js/services/backend.js";
     import { lerResumoRanking } from "../js/services/resumo.js";
     import { iniciarRecalculoAutomatico } from "../js/services/ranking-pronto.js";
+    import { listarJogos, cadastrarJogo, importarJogos, salvarJogo, excluirJogo, excluirJogos,
+             excluirTodosJogos } from "../js/services/jogos.js";
 
     const userInfo = document.getElementById("userInfo");
     const logoutBtn = document.getElementById("logoutBtn");
@@ -1400,33 +1402,8 @@
       return n >= 1 ? n : undefined;
     }
 
-    async function salvarJogo(docId, { timeCasa, timeFora, dataHora, rodada, placarCasa, placarFora }) {
-      const updateData = { timeCasa, timeFora, dataHora, rodada };
-      const temPlacar = placarCasa !== null && placarFora !== null;
-      if (temPlacar) {
-        updateData.placarCasa = placarCasa;
-        updateData.placarFora = placarFora;
-        updateData.finalizado = true;
-      }
-
-      await updateDoc(doc(db, "jogos", docId), updateData);
-
-      if (temPlacar) {
-        // Calcula e grava a pontuação de cada palpite feito para esse jogo
-        const palpitesRef = collection(db, "palpites");
-        const palpitesQuery = query(palpitesRef, where("gameId", "==", docId));
-        const palpitesSnap = await getDocs(palpitesQuery);
-
-        await Promise.all(palpitesSnap.docs.map((p) => {
-          const palpite = p.data();
-          const resultado = calcularPontuacaoPalpite(
-            { casa: placarCasa, fora: placarFora },
-            { casa: palpite.placarCasa, fora: palpite.placarFora }
-          );
-          return updateDoc(p.ref, resultado);
-        }));
-      }
-    }
+    // Salvar/lançar resultado: salvarJogo() em js/services/jogos.js
+    // (marca como finalizado e grava os pontos de cada palpite).
 
     function criarLinhaJogo(docId, data, editing) {
       const tr = document.createElement("tr");
@@ -1461,12 +1438,7 @@
 
           deleteBtn.disabled = true;
           try {
-            const palpitesRef = collection(db, "palpites");
-            const palpitesQuery = query(palpitesRef, where("gameId", "==", docId));
-            const palpitesSnap = await getDocs(palpitesQuery);
-            await Promise.all(palpitesSnap.docs.map((p) => deleteDoc(p.ref)));
-
-            await deleteDoc(doc(db, "jogos", docId));
+            await excluirJogo(docId);
             showGlobalMessage("Jogo e palpites relacionados excluídos com sucesso.", "success");
             loadJogos();
           } catch (err) {
@@ -1557,7 +1529,7 @@
           await salvarJogo(docId, {
             timeCasa,
             timeFora,
-            dataHora: Timestamp.fromDate(dataHoraDate),
+            dataHora: dataHoraDate,
             rodada,
             placarCasa,
             placarFora
@@ -1578,18 +1550,8 @@
     }
 
     async function loadJogos() {
-      const jogosRef = collection(db, "jogos");
-      let snapshot;
-      try {
-        snapshot = await getDocs(query(jogosRef, orderBy("dataHora", "asc")));
-      } catch (err) {
-        snapshot = await getDocs(jogosRef);
-      }
-
-      // Reordena no cliente como garantia, mesmo se a query acima cair no fallback sem orderBy.
-      const docsOrdenados = [...snapshot.docs].sort(
-        (a, b) => dataHoraMs(a.data().dataHora) - dataHoraMs(b.data().dataHora)
-      );
+      // Já vem em ordem de data. O formato { id, data() } mantém o resto da função como era.
+      const docsOrdenados = (await listarJogos()).map(({ id, data }) => ({ id, data: () => data }));
 
       const agoraMs = Date.now();
       const docsProximos = docsOrdenados.filter(
@@ -1695,11 +1657,7 @@
 
       const pararCarregando = mostrarCarregando(excluirSelecionadosJogosBtn, "Excluindo…");
       try {
-        const idsSet = new Set(idsSelecionados);
-        const palpitesSnap = await getDocs(collection(db, "palpites"));
-        const palpitesParaExcluir = palpitesSnap.docs.filter((p) => idsSet.has(p.data().gameId));
-        await Promise.all(palpitesParaExcluir.map((p) => deleteDoc(p.ref)));
-        await Promise.all(idsSelecionados.map((id) => deleteDoc(doc(db, "jogos", id))));
+        await excluirJogos(idsSelecionados);
 
         showGlobalMessage(`${idsSelecionados.length} jogo(s) e seus palpites foram excluídos.`, "success");
         loadJogos();
@@ -1720,17 +1678,12 @@
 
       const pararCarregando = mostrarCarregando(excluirTodosJogosBtn, "Excluindo…");
       try {
-        const jogosSnap = await getDocs(collection(db, "jogos"));
-        if (jogosSnap.empty) {
+        const total = await excluirTodosJogos();
+        if (total === 0) {
           showGlobalMessage("Não há jogos cadastrados para excluir.", "info");
           return;
         }
-
-        const palpitesSnap = await getDocs(collection(db, "palpites"));
-        await Promise.all(palpitesSnap.docs.map((p) => deleteDoc(p.ref)));
-        await Promise.all(jogosSnap.docs.map((j) => deleteDoc(j.ref)));
-
-        showGlobalMessage(`${jogosSnap.size} jogo(s) e seus palpites foram excluídos.`, "success");
+        showGlobalMessage(`${total} jogo(s) e seus palpites foram excluídos.`, "success");
         loadJogos();
       } catch (err) {
         console.error(err);
@@ -1829,15 +1782,7 @@
         // Rodada é opcional; valor inválido na planilha é simplesmente ignorado.
         const rodada = lerRodada(chaves["rodada"]) ?? null;
 
-        jogos.push({
-          timeCasa,
-          timeFora,
-          dataHora: Timestamp.fromDate(dataHora),
-          rodada,
-          placarCasa: null,
-          placarFora: null,
-          finalizado: false
-        });
+        jogos.push({ timeCasa, timeFora, dataHora, rodada });
       });
 
       return { jogos, ignoradas };
@@ -1859,7 +1804,7 @@
           return;
         }
 
-        await Promise.all(jogos.map((jogo) => addDoc(collection(db, "jogos"), jogo)));
+        await importarJogos(jogos);
 
         let msg = `${jogos.length} jogo(s) importado(s) com sucesso.`;
         if (ignoradas.length > 0) {
@@ -1896,15 +1841,7 @@
       }
 
       try {
-        await addDoc(collection(db, "jogos"), {
-          timeCasa,
-          timeFora,
-          dataHora: Timestamp.fromDate(dataHoraDate),
-          rodada,
-          placarCasa: null,
-          placarFora: null,
-          finalizado: false
-        });
+        await cadastrarJogo({ timeCasa, timeFora, dataHora: dataHoraDate, rodada });
         formJogo.reset();
         showGlobalMessage("Jogo cadastrado com sucesso.", "success");
         loadJogos();

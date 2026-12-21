@@ -30,7 +30,7 @@ js/
     usuarios.js            users
     perfis.js              perfis (apelido, time, foto)
     palpites.js            palpites ("<uid>_<jogo>")
-    jogos.js               jogos (leitura)
+    jogos.js               jogos: listar, cadastrar, importar, lançar resultado, excluir
     bonus.js               bonusPerguntas e bonusRespostas
     resumo.js              resumo/ranking: leitura (participante)
     ranking-pronto.js      resumo/ranking: cálculo e atualização automática (admin)
@@ -60,6 +60,7 @@ dos times do perfil e os serviços (com um banco de mentira, sem internet).
 Rode sempre que mexer em `js/`.
 
 Situação dos serviços: a página do participante já usa só os serviços.
-O painel do admin ainda acessa o Firestore direto, mas cada gravação avisa o
-serviço do ranking (avisarGravacao), que recalcula resumo/ranking 2 s depois.
-Próxima etapa: passar as gravações do admin para os serviços.
+No painel do admin, a área de Jogos já usa os serviços; as demais áreas
+(participantes, palpites, bônus, pagamentos, backup) ainda acessam o Firestore
+direto, mas cada gravação avisa o serviço do ranking (avisarGravacao), que
+recalcula resumo/ranking 2 s depois.
