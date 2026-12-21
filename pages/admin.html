@@ -929,6 +929,7 @@
     import { listarPerguntas, listarRespostas, respostasIguais, lerPontosBonus, cadastrarPergunta,
              editarPergunta, excluirPergunta, salvarCorrecao } from "../js/services/bonus.js";
     import { listarUsuarios } from "../js/services/usuarios.js";
+    import { listarTodosPalpites, corrigirPalpite, excluirPalpite } from "../js/services/palpites.js";
     import { listarJogos, cadastrarJogo, importarJogos, salvarJogo, excluirJogo, excluirJogos,
              excluirTodosJogos } from "../js/services/jogos.js";
 
@@ -1880,23 +1881,23 @@
     let jogosMap = {};
 
     async function loadPalpites() {
-      const [palpitesSnap, usersSnap, jogosSnap] = await Promise.all([
-        getDocs(collection(db, "palpites")),
-        getDocs(collection(db, "users")),
-        getDocs(collection(db, "jogos"))
+      const [palpites, usuarios, jogos] = await Promise.all([
+        listarTodosPalpites(),
+        listarUsuarios(),
+        listarJogos()
       ]);
 
       participantesMap = {};
-      usersSnap.forEach((d) => {
-        participantesMap[d.id] = d.data().nome || d.data().email || d.id;
+      usuarios.forEach(({ id, data }) => {
+        participantesMap[id] = data.nome || data.email || id;
       });
 
       jogosMap = {};
-      jogosSnap.forEach((d) => {
-        jogosMap[d.id] = d.data();
+      jogos.forEach(({ id, data }) => {
+        jogosMap[id] = data;
       });
 
-      palpitesCache = palpitesSnap.docs.map((d) => ({ id: d.id, data: d.data() }));
+      palpitesCache = palpites;
 
       preencherFiltrosPalpites();
       renderPalpites();
@@ -1963,7 +1964,7 @@
 
           deleteBtn.disabled = true;
           try {
-            await deleteDoc(doc(db, "palpites", palpiteId));
+            await excluirPalpite(palpiteId);
             showGlobalMessage("Palpite excluído com sucesso.", "success");
             palpitesCache = palpitesCache.filter((p) => p.id !== palpiteId);
             renderPalpites();
@@ -2013,20 +2014,8 @@
 
         saveBtn.disabled = true;
         try {
-          const updateData = { placarCasa, placarFora };
-
-          // Se o jogo já tem resultado, recalcula os pontos desse palpite com o novo placar.
-          if (jogo && jogo.finalizado) {
-            Object.assign(
-              updateData,
-              calcularPontuacaoPalpite(
-                { casa: jogo.placarCasa, fora: jogo.placarFora },
-                { casa: placarCasa, fora: placarFora }
-              )
-            );
-          }
-
-          await updateDoc(doc(db, "palpites", palpiteId), updateData);
+          // Se o jogo já tem resultado, o serviço recalcula os pontos com o novo placar.
+          await corrigirPalpite(palpiteId, placarCasa, placarFora, jogo);
           showGlobalMessage("Palpite atualizado com sucesso.", "success");
           loadPalpites();
         } catch (err) {

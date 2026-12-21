@@ -2,7 +2,8 @@
 // As regras do Firestore só aceitam placares inteiros de 0 a 99 e só até
 // 1 hora antes do jogo; e só deixam ver palpites dos outros depois que o
 // palpite fecha. Por isso não existe "listar todos os palpites" aqui.
-import { lerUm, lerVarios, filtro, gravar } from "./backend.js";
+import { lerUm, lerVarios, colecao, filtro, gravar, atualizar, excluir } from "./backend.js";
+import { calcularPontuacaoPalpite } from "../features/scoring.js";
 
 export function idPalpite(uid, gameId) {
   return `${uid}_${gameId}`;
@@ -35,4 +36,33 @@ export async function salvarPalpite(uid, gameId, placarCasa, placarFora) {
   const dados = { userId: uid, gameId, placarCasa, placarFora };
   await gravar("palpites", idPalpite(uid, gameId), dados);
   return dados;
+}
+
+// ================= Admin =================
+// (as regras do Firestore só deixam o admin listar todos, corrigir e excluir)
+
+// Todos os palpites: [{ id, data }]
+export function listarTodosPalpites() {
+  return lerVarios(colecao("palpites"));
+}
+
+// Corrige o placar de um palpite. Se o jogo já tem resultado, recalcula os pontos.
+// jogo: dados do jogo ({ finalizado, placarCasa, placarFora }) ou null.
+export async function corrigirPalpite(id, placarCasa, placarFora, jogo = null) {
+  if (!placarValido(placarCasa) || !placarValido(placarFora)) {
+    throw new Error("Placar inválido: use números inteiros de 0 a 99.");
+  }
+  const dados = { placarCasa, placarFora };
+  if (jogo?.finalizado) {
+    Object.assign(dados, calcularPontuacaoPalpite(
+      { casa: jogo.placarCasa, fora: jogo.placarFora },
+      { casa: placarCasa, fora: placarFora }
+    ));
+  }
+  await atualizar("palpites", id, dados);
+  return dados;
+}
+
+export function excluirPalpite(id) {
+  return excluir("palpites", id);
 }

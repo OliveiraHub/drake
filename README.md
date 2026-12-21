@@ -60,7 +60,7 @@ dos times do perfil e os serviços (com um banco de mentira, sem internet).
 Rode sempre que mexer em `js/`.
 
 Situação dos serviços: a página do participante já usa só os serviços.
-No painel do admin, as áreas de Jogos, Participantes e Bônus já usam os
-serviços; as demais (palpites, pagamentos, backup) ainda acessam o Firestore
+No painel do admin, as áreas de Jogos, Participantes, Bônus e Palpites já usam os
+serviços; as demais (pagamentos, backup) ainda acessam o Firestore
 direto, mas cada gravação avisa o serviço do ranking (avisarGravacao), que
 recalcula resumo/ranking 2 s depois.
