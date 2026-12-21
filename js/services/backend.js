@@ -3,7 +3,7 @@
 // Nos testes (tests/), liga-se um banco de mentira, sem internet.
 //
 // O conector precisa ter: db, doc, collection, query, where,
-// getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, agora(), deData(date)
+// getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, agora(), deData(date), apagarCampo()
 // (mesmos nomes e jeito do Firestore).
 
 let atual = null;
@@ -80,6 +80,11 @@ export async function excluir(nomeColecao, id, { silencioso = false } = {}) {
 // Data/hora "oficial" para gravar (Timestamp do Firestore).
 export function agora() {
   return backend().agora();
+}
+
+// Valor especial que, num atualizar(), remove o campo do documento.
+export function apagarCampo() {
+  return backend().apagarCampo();
 }
 
 // Converte um Date do JavaScript para o formato de data do Firestore.

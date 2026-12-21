@@ -2,9 +2,14 @@
 // Usado pelos testes dos serviços (sem internet, sem Firebase).
 // Cópia rasa por documento: evita que o teste altere o "banco" sem querer,
 // e mantém datas no formato do Firestore ({ toDate() }).
+const APAGAR = Symbol("apagarCampo");
 const copiar = (d) => (d === undefined ? undefined : { ...d });
 
-export function criarBancoDeMentira(dadosIniciais = {}) {
+// proibidas: nomes de gavetas em que gravar/ler dá "permission-denied" (simula regras).
+export function criarBancoDeMentira(dadosIniciais = {}, { proibidas = [] } = {}) {
+  const negar = (colecao) => {
+    if (proibidas.includes(colecao)) throw Object.assign(new Error("Missing or insufficient permissions."), { code: "permission-denied" });
+  };
   const colecoes = {};
   for (const [nome, docs] of Object.entries(dadosIniciais)) {
     colecoes[nome] = new Map(Object.entries(docs).map(([id, d]) => [id, copiar(d)]));
@@ -27,6 +32,7 @@ export function criarBancoDeMentira(dadosIniciais = {}) {
       return snapDoc(r.id, gaveta(r.colecao).get(r.id));
     },
     async getDocs(q) {
+      negar(q.colecao);
       leituras.push(q.colecao + q.filtros.map((f) => ` ${f.campo}==${f.valor}`).join(""));
       const docs = [...gaveta(q.colecao)]
         .filter(([, d]) => q.filtros.every((f) => d[f.campo] === f.valor))
@@ -34,13 +40,16 @@ export function criarBancoDeMentira(dadosIniciais = {}) {
       return { docs, size: docs.length, empty: docs.length === 0, forEach: (fn) => docs.forEach(fn) };
     },
     async setDoc(r, dados) {
+      negar(r.colecao);
       gravacoes.push({ caminho: `${r.colecao}/${r.id}`, dados: copiar(dados) });
       gaveta(r.colecao).set(r.id, copiar(dados));
     },
     async updateDoc(r, dados) {
       if (!gaveta(r.colecao).has(r.id)) throw new Error("Documento não existe: " + r.colecao + "/" + r.id);
       gravacoes.push({ caminho: `${r.colecao}/${r.id}`, dados: copiar(dados), tipo: "update" });
-      gaveta(r.colecao).set(r.id, { ...gaveta(r.colecao).get(r.id), ...copiar(dados) });
+      const novo = { ...gaveta(r.colecao).get(r.id), ...copiar(dados) };
+      for (const [k, v] of Object.entries(novo)) if (v === APAGAR) delete novo[k];
+      gaveta(r.colecao).set(r.id, novo);
     },
     async addDoc(c, dados) {
       const id = "novo" + (++contador);
@@ -53,6 +62,7 @@ export function criarBancoDeMentira(dadosIniciais = {}) {
       gaveta(r.colecao).delete(r.id);
     },
     agora: () => "AGORA",
+    apagarCampo: () => APAGAR,
     deData: (date) => ({ toDate: () => date, iso: date.toISOString() })
   };
 }

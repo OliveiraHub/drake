@@ -612,6 +612,11 @@
           <button type="button" class="acao-btn" id="exportarBtn" title="Baixa uma planilha com participantes, jogos, palpites, bônus e ranking">Baixar backup (Excel)</button>
         </div>
 
+        <div id="avisoEmails" hidden style="margin:0 0 16px; padding:12px 16px; border-radius:10px; background:#fff4e5; border:1px solid #f0c27b; font-size:14px;">
+          <span id="avisoEmailsTexto"></span>
+          <button type="button" class="acao-btn" id="moverEmailsBtn" style="margin-left:8px;">Mover e-mails</button>
+        </div>
+
         <div class="table-scroll">
           <table>
             <thead>
@@ -919,6 +924,8 @@
     import { avisarGravacao } from "../js/services/backend.js";
     import { lerResumoRanking } from "../js/services/resumo.js";
     import { iniciarRecalculoAutomatico } from "../js/services/ranking-pronto.js";
+    import { buscarUsuario, listarUsuariosComEmail, cadastrarParticipante, renomearUsuario, excluirParticipante,
+             moverEmailsParaContatos } from "../js/services/usuarios.js";
     import { listarJogos, cadastrarJogo, importarJogos, salvarJogo, excluirJogo, excluirJogos,
              excluirTodosJogos } from "../js/services/jogos.js";
 
@@ -945,10 +952,9 @@
         return;
       }
 
-      const userDocRef = doc(db, "users", user.uid);
-      const userDocSnap = await getDoc(userDocRef);
+      const meusDados = await buscarUsuario(user.uid);
 
-      if (!userDocSnap.exists() || userDocSnap.data().role !== "admin") {
+      if (!meusDados || meusDados.role !== "admin") {
         await signOut(auth);
         irParaLogin();
         return;
@@ -958,8 +964,8 @@
       marcarLinkAtivo();
       atualizarPainelMinhaSenha(user);
 
-      currentUserDocRef = userDocRef;
-      meuNomeInput.value = userDocSnap.data().nome || "";
+      currentUid = user.uid;
+      meuNomeInput.value = meusDados.nome || "";
 
       loadParticipantes();
       loadJogos();
@@ -969,7 +975,7 @@
     });
 
     // ---------- Meus dados (admin) ----------
-    let currentUserDocRef = null;
+    let currentUid = null;
     const formMeuNome = document.getElementById("formMeuNome");
     const meuNomeInput = document.getElementById("meuNome");
 
@@ -985,7 +991,7 @@
       const submitBtn = formMeuNome.querySelector('button[type="submit"]');
       submitBtn.disabled = true;
       try {
-        await updateDoc(currentUserDocRef, { nome });
+        await renomearUsuario(currentUid, nome);
         showGlobalMessage("Nome salvo com sucesso.", "success");
         loadParticipantes();
       } catch (err) {
@@ -1162,22 +1168,50 @@
     }
 
     async function loadParticipantes() {
-      const usersRef = collection(db, "users");
-      const [snapshot] = await Promise.all([getDocs(usersRef), loadPagamentos()]);
-      totalParticipantesPagamento = snapshot.size;
+      const [usuarios] = await Promise.all([listarUsuariosComEmail(), loadPagamentos()]);
+      totalParticipantesPagamento = usuarios.length;
       atualizarContagemPagos();
 
       listaParticipantes.innerHTML = "";
-      participantesEmptyMsg.style.display = snapshot.empty ? "block" : "none";
+      participantesEmptyMsg.style.display = usuarios.length === 0 ? "block" : "none";
 
-      snapshot.forEach((docSnap) => {
-        const data = docSnap.data();
+      usuarios.forEach(({ id, data }) => {
         const tr = data.role === "admin"
-          ? criarLinhaParticipanteAdmin(docSnap.id, data)
-          : criarLinhaParticipante(docSnap.id, data, false);
+          ? criarLinhaParticipanteAdmin(id, data)
+          : criarLinhaParticipante(id, data, false);
         listaParticipantes.appendChild(tr);
       });
+      mostrarAvisoEmails(usuarios.filter((u) => u.emailNaFicha).length);
     }
+
+    // ---------- E-mails visíveis (migração para a gaveta "contatos") ----------
+    const avisoEmails = document.getElementById("avisoEmails");
+    const moverEmailsBtn = document.getElementById("moverEmailsBtn");
+
+    function mostrarAvisoEmails(quantos) {
+      avisoEmails.hidden = quantos === 0;
+      document.getElementById("avisoEmailsTexto").textContent =
+        `${quantos} cadastro(s) ainda têm o e-mail visível para os outros participantes.`;
+    }
+
+    moverEmailsBtn.addEventListener("click", async () => {
+      const pararCarregando = mostrarCarregando(moverEmailsBtn, "Movendo…");
+      try {
+        const movidos = await moverEmailsParaContatos();
+        showGlobalMessage(`Pronto: ${movidos} e-mail(s) agora só o administrador vê.`, "success");
+        await loadParticipantes();
+      } catch (err) {
+        console.error(err);
+        showGlobalMessage(
+          err?.code === "permission-denied"
+            ? "Sem permissão: publique primeiro as regras novas do Firestore (gaveta contatos)."
+            : "Erro ao mover e-mails: " + err.message,
+          "error"
+        );
+      } finally {
+        pararCarregando();
+      }
+    });
 
     // "Aguardando 1º login" enquanto a pessoa não entrou e trocou a senha provisória.
     // Cadastros feitos direto no Firebase (sem esse campo) contam como "Já logou".
@@ -1240,21 +1274,7 @@
 
           deleteBtn.disabled = true;
           try {
-            const palpitesRef = collection(db, "palpites");
-            const palpitesQuery = query(palpitesRef, where("userId", "==", docId));
-            const palpitesSnap = await getDocs(palpitesQuery);
-            await Promise.all(palpitesSnap.docs.map((p) => deleteDoc(p.ref)));
-
-            try {
-              const respostasSnap = await getDocs(query(collection(db, "bonusRespostas"), where("userId", "==", docId)));
-              await Promise.all(respostasSnap.docs.map((r) => deleteDoc(r.ref)));
-              await deleteDoc(doc(db, "pagamentos", docId));
-              await deleteDoc(doc(db, "perfis", docId));
-            } catch (err) {
-              console.warn("Não foi possível limpar bônus/pagamento:", err);
-            }
-
-            await deleteDoc(doc(db, "users", docId));
+            await excluirParticipante(docId);
             showGlobalMessage(
               `Participante e palpites excluídos. Lembre-se de apagar o login ${data.email} em Firebase → Authentication → Usuários se quiser reutilizar o e-mail.`,
               "success"
@@ -1301,7 +1321,7 @@
         saveBtn.disabled = true;
         try {
           // Só o nome é editável: mudar o e-mail aqui não mudaria o login.
-          await updateDoc(doc(db, "users", docId), { nome });
+          await renomearUsuario(docId, nome);
           showGlobalMessage("Participante atualizado com sucesso.", "success");
           loadParticipantes();
         } catch (err) {
@@ -1346,13 +1366,7 @@
       const pararCarregando = mostrarCarregando(submitBtn, "Cadastrando…");
       try {
         const novoUid = await criarContaParticipante(email, senha);
-        await setDoc(doc(db, "users", novoUid), {
-          nome,
-          email,
-          role: "participante",
-          uid: novoUid,
-          precisaTrocarSenha: true
-        });
+        await cadastrarParticipante({ uid: novoUid, nome, email });
         formParticipante.reset();
         showGlobalMessage(`Participante cadastrado. Senha provisória: ${senha} (informe ao participante).`, "success");
         loadParticipantes();
@@ -2342,8 +2356,8 @@
       }
       const pararCarregando = mostrarCarregando(exportarBtn, "Gerando backup…");
       try {
-        const [usersSnap, jogosSnap, palpitesSnap] = await Promise.all([
-          getDocs(collection(db, "users")),
+        const [usuariosLista, jogosSnap, palpitesSnap] = await Promise.all([
+          listarUsuariosComEmail(),
           getDocs(collection(db, "jogos")),
           getDocs(collection(db, "palpites"))
         ]);
@@ -2359,7 +2373,7 @@
         await loadPagamentos();
 
         const usuarios = new Map();
-        usersSnap.forEach((d) => usuarios.set(d.id, d.data()));
+        usuariosLista.forEach(({ id, data }) => usuarios.set(id, data));
         const nomeDe = (uid) => usuarios.get(uid)?.nome || usuarios.get(uid)?.email || uid;
 
         const jogos = new Map();
