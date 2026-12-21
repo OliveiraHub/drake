@@ -1,7 +1,8 @@
 // Admin: aba Jogos (cadastro, resultados, exclusão e escudos).
 import { escapeHtml } from "../../core/dom.js";
 import { formatDataHora, dataHoraMs } from "../../core/date.js";
-import { excluirJogo, salvarJogo, listarJogos, excluirJogos, excluirTodosJogos } from "../../services/jogos.js";
+import { excluirJogo, salvarJogo, listarJogos, excluirJogos, excluirTodosJogos, cadastrarJogo } from "../../services/jogos.js";
+import { lerRodada } from "../../features/planilha.js";
 import { slugTime, corTime, iniciaisTime, arquivoEscudo, urlEscudo } from "../../features/teams.js";
 import { mostrarCarregando } from "../../core/loading.js";
 import { showGlobalMessage, lerPlacar } from "./comum.js";
@@ -23,17 +24,6 @@ export function toDatetimeLocalValue(value) {
   if (isNaN(dt.getTime())) return "";
   const pad = (n) => String(n).padStart(2, "0");
   return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
-}
-
-// Rodada: número de 1 a 99. Aceita "3" ou "Rodada 3". Vazio → null.
-// Retorna undefined se o valor estiver preenchido mas for inválido.
-export function lerRodada(valor) {
-  const v = String(valor ?? "").trim();
-  if (v === "") return null;
-  const m = v.match(/^(?:rodada\s*)?(\d{1,2})$/i);
-  if (!m) return undefined;
-  const n = parseInt(m[1], 10);
-  return n >= 1 ? n : undefined;
 }
 
 // Salvar/lançar resultado: salvarJogo() em js/services/jogos.js
@@ -324,5 +314,36 @@ excluirTodosJogosBtn.addEventListener("click", async () => {
     showGlobalMessage("Erro ao excluir jogos: " + err.message, "error");
   } finally {
     pararCarregando();
+  }
+});
+
+// Cadastro manual de um jogo (formulário no topo da aba Jogos)
+formJogo.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const timeCasa = document.getElementById("jogoTimeCasa").value.trim();
+  const timeFora = document.getElementById("jogoTimeFora").value.trim();
+  const dataHora = document.getElementById("jogoDataHora").value;
+  const rodada = lerRodada(document.getElementById("jogoRodada").value);
+
+  if (!timeCasa || !timeFora || !dataHora) return;
+  if (rodada === undefined) {
+    showGlobalMessage("Rodada inválida: use um número de 1 a 99 ou deixe em branco.", "error");
+    return;
+  }
+
+  const dataHoraDate = new Date(dataHora);
+  if (isNaN(dataHoraDate.getTime())) {
+    showGlobalMessage("Data/hora inválida.", "error");
+    return;
+  }
+
+  try {
+    await cadastrarJogo({ timeCasa, timeFora, dataHora: dataHoraDate, rodada });
+    formJogo.reset();
+    showGlobalMessage("Jogo cadastrado com sucesso.", "success");
+    loadJogos();
+  } catch (err) {
+    console.error(err);
+    showGlobalMessage("Erro ao cadastrar jogo: " + err.message, "error");
   }
 });

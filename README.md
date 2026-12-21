@@ -25,6 +25,7 @@ js/
   features/scoring.js      REGRA DE PONTUAÇÃO (11 categorias)
   features/teams.js        Times do coração, escudos, iniciais e cores
   features/ranking.js      Classificação e desempate
+  features/planilha.js     Leitura da planilha de jogos (Casa, Visitante, Data, Hora, Rodada)
   pages/participante.js    Página do participante: login, abas e carga inicial
   pages/participante/      Uma parte por aba: palpites, ranking, bonus, perfil, regras,
                            avisos (pendentes e relógio) e comum (dados compartilhados)
