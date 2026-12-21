@@ -926,6 +926,9 @@
     import { iniciarRecalculoAutomatico } from "../js/services/ranking-pronto.js";
     import { buscarUsuario, listarUsuariosComEmail, cadastrarParticipante, renomearUsuario, excluirParticipante,
              moverEmailsParaContatos } from "../js/services/usuarios.js";
+    import { listarPerguntas, listarRespostas, respostasIguais, lerPontosBonus, cadastrarPergunta,
+             editarPergunta, excluirPergunta, salvarCorrecao } from "../js/services/bonus.js";
+    import { listarUsuarios } from "../js/services/usuarios.js";
     import { listarJogos, cadastrarJogo, importarJogos, salvarJogo, excluirJogo, excluirJogos,
              excluirTodosJogos } from "../js/services/jogos.js";
 
@@ -2113,17 +2116,7 @@
     let bonusEditandoId = null;
     let bonusPerguntasAdmin = [];
 
-    // Compara respostas ignorando maiúsculas, acentos e espaços extras.
-    function normalizarResposta(v) {
-      return String(v ?? "")
-        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase().replace(/\s+/g, " ").trim();
-    }
-
-    function lerPontosBonus(v) {
-      const n = Number(v);
-      return Number.isInteger(n) && n >= 1 && n <= 500 ? n : null;
-    }
+    // Regras do bônus (validação, comparação de respostas, correção): js/services/bonus.js
 
     function limparFormBonus() {
       formBonus.reset();
@@ -2147,19 +2140,15 @@
       if (pontos === null) return showGlobalMessage("Pontos deve ser um número inteiro de 1 a 500.", "error");
       if (!prazoValor || isNaN(prazoData.getTime())) return showGlobalMessage("Informe o prazo para responder.", "error");
 
-      const dados = { texto, tipo, pontos, prazo: Timestamp.fromDate(prazoData) };
+      const dados = { texto, tipo, pontos, prazo: prazoData };
       const pararCarregando = mostrarCarregando(bonusSalvarBtn, "Salvando…");
       try {
         if (bonusEditandoId) {
-          await updateDoc(doc(db, "bonusPerguntas", bonusEditandoId), dados);
-          // Se os pontos mudaram, atualiza quem já foi marcado como acerto.
-          const respostas = await getDocs(query(collection(db, "bonusRespostas"), where("perguntaId", "==", bonusEditandoId)));
-          await Promise.all(respostas.docs
-            .filter((r) => r.data().acertou === true && r.data().pontos !== pontos)
-            .map((r) => updateDoc(r.ref, { pontos })));
+          // Se os pontos mudaram, o serviço atualiza quem já foi marcado como acerto.
+          await editarPergunta(bonusEditandoId, dados);
           showGlobalMessage("Pergunta atualizada.", "success");
         } else {
-          await addDoc(collection(db, "bonusPerguntas"), dados);
+          await cadastrarPergunta(dados);
           showGlobalMessage("Pergunta bônus adicionada.", "success");
         }
         limparFormBonus();
@@ -2175,24 +2164,22 @@
     async function loadBonusAdmin() {
       const vazio = document.getElementById("bonusAdminEmptyMsg");
       try {
-        const [perguntasSnap, respostasSnap, usersSnap] = await Promise.all([
-          getDocs(collection(db, "bonusPerguntas")),
-          getDocs(collection(db, "bonusRespostas")),
-          getDocs(collection(db, "users"))
+        const [perguntas, respostasLista, usuarios] = await Promise.all([
+          listarPerguntas(),
+          listarRespostas(),
+          listarUsuarios()
         ]);
         const nomes = new Map();
-        usersSnap.forEach((d) => nomes.set(d.id, d.data().nome || d.data().email || "Participante"));
+        usuarios.forEach(({ id, data }) => nomes.set(id, data.nome || data.email || "Participante"));
 
         const respostasPorPergunta = new Map();
-        respostasSnap.forEach((d) => {
-          const r = { id: d.id, ...d.data() };
+        respostasLista.forEach(({ id, data }) => {
+          const r = { id, ...data };
           if (!respostasPorPergunta.has(r.perguntaId)) respostasPorPergunta.set(r.perguntaId, []);
           respostasPorPergunta.get(r.perguntaId).push(r);
         });
 
-        bonusPerguntasAdmin = perguntasSnap.docs
-          .map((d) => ({ id: d.id, ...d.data() }))
-          .sort((a, b) => dataHoraMs(a.prazo) - dataHoraMs(b.prazo));
+        bonusPerguntasAdmin = perguntas.sort((a, b) => dataHoraMs(a.prazo) - dataHoraMs(b.prazo));
 
         listaBonusAdmin.innerHTML = "";
         vazio.style.display = bonusPerguntasAdmin.length === 0 ? "block" : "none";
@@ -2254,8 +2241,7 @@
       card.querySelector("[data-excluir]").addEventListener("click", async () => {
         if (!confirm(`Excluir a pergunta "${p.texto}" e todas as ${respostas.length} respostas? Essa ação não pode ser desfeita.`)) return;
         try {
-          await Promise.all(respostas.map((r) => deleteDoc(doc(db, "bonusRespostas", r.id))));
-          await deleteDoc(doc(db, "bonusPerguntas", p.id));
+          await excluirPergunta(p.id);
           if (bonusEditandoId === p.id) limparFormBonus();
           showGlobalMessage("Pergunta excluída.", "success");
           loadBonusAdmin();
@@ -2311,14 +2297,13 @@
       if (!encerrada) return;
 
       area.querySelector("[data-marcar]").addEventListener("click", () => {
-        const correta = normalizarResposta(area.querySelector("[data-correta]").value);
-        if (!correta) return showGlobalMessage("Digite a resposta certa primeiro.", "error");
-        let marcados = 0;
+        const correta = area.querySelector("[data-correta]").value;
+        if (!correta.trim()) return showGlobalMessage("Digite a resposta certa primeiro.", "error");
+        const iguais = respostasIguais(ordenadas, correta);
         ordenadas.forEach((r) => {
-          const cb = area.querySelector(`[data-resposta-id="${CSS.escape(r.id)}"]`);
-          cb.checked = normalizarResposta(r.resposta) === correta;
-          if (cb.checked) marcados++;
+          area.querySelector(`[data-resposta-id="${CSS.escape(r.id)}"]`).checked = iguais.has(r.id);
         });
+        const marcados = iguais.size;
         showGlobalMessage(`${marcados} resposta${marcados === 1 ? "" : "s"} marcada${marcados === 1 ? "" : "s"} como certa${marcados === 1 ? "" : "s"}. Confira e clique em "Salvar correção".`, "success");
       });
 
@@ -2326,11 +2311,9 @@
       salvarBtn.addEventListener("click", async () => {
         salvarBtn.disabled = true;
         try {
-          const pontosPergunta = lerPontosBonus(p.pontos) ?? 0;
-          await Promise.all(ordenadas.map((r) => {
-            const acertou = area.querySelector(`[data-resposta-id="${CSS.escape(r.id)}"]`).checked;
-            return updateDoc(doc(db, "bonusRespostas", r.id), { acertou, pontos: acertou ? pontosPergunta : 0 });
-          }));
+          const acertos = new Map(ordenadas.map((r) =>
+            [r.id, area.querySelector(`[data-resposta-id="${CSS.escape(r.id)}"]`).checked]));
+          await salvarCorrecao(p.pontos, acertos);
           showGlobalMessage("Correção salva. Os pontos já entram no ranking geral.", "success");
           loadBonusAdmin();
         } catch (err) {
