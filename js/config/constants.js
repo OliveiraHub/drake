@@ -4,6 +4,10 @@
 export const UMA_HORA_MS = 60 * 60 * 1000;
 export const PRAZO_PALPITE_MS = UMA_HORA_MS;
 
+// Aviso de "jogos sem palpite" (página do participante): só conta os jogos que
+// começam dentro deste período, para não cobrar jogos muito distantes.
+export const DIAS_AVISO_PENDENTES = 7;
+
 // Perguntas bônus
 export const BONUS_PONTOS_PADRAO = 50;
 export const BONUS_PONTOS_MAX = 500;

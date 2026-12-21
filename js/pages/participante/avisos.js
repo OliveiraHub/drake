@@ -1,6 +1,6 @@
 // Participante: aviso de palpites pendentes e relógio dos prazos.
 import { getDataHoraMs } from "../../core/date.js";
-import { UMA_HORA_MS } from "../../config/constants.js";
+import { UMA_HORA_MS, DIAS_AVISO_PENDENTES } from "../../config/constants.js";
 import { escapeHtml } from "../../core/dom.js";
 import { bonusFechado, renderBonus } from "./bonus.js";
 import { jogoAindaAberto, formatDuracao, getDataKey, estado } from "./comum.js";
@@ -14,9 +14,12 @@ export function atualizarPendentes() {
   const badgePalpites = document.getElementById("badgePalpites");
   const badgeBonus = document.getElementById("badgeBonus");
 
+  // Só cobra os jogos que começam nos próximos DIAS_AVISO_PENDENTES dias.
+  const limiteMs = Date.now() + DIAS_AVISO_PENDENTES * 24 * UMA_HORA_MS;
   const jogosPendentes = estado.meusPalpitesCarregados
     ? estado.allJogos
-        .filter((j) => !j.data.finalizado && jogoAindaAberto(j.data) && !estado.meusPalpites.has(j.id))
+        .filter((j) => !j.data.finalizado && jogoAindaAberto(j.data) && !estado.meusPalpites.has(j.id) &&
+          getDataHoraMs(j.data.dataHora) <= limiteMs)
         .sort((a, b) => getDataHoraMs(a.data.dataHora) - getDataHoraMs(b.data.dataHora))
     : [];
   const bonusPendentes = estado.bonusPerguntas.filter((p) => !bonusFechado(p) && !estado.minhasRespostas.has(p.id));
@@ -37,7 +40,7 @@ export function atualizarPendentes() {
     proximoPendente = jogosPendentes[0];
     const resta = getDataHoraMs(proximoPendente.data.dataHora) - UMA_HORA_MS - Date.now();
     partes.push(
-      `Você ainda não palpitou em <strong>${jogosPendentes.length} jogo${jogosPendentes.length > 1 ? "s" : ""}</strong>. ` +
+      `Você ainda não palpitou em <strong>${jogosPendentes.length} jogo${jogosPendentes.length > 1 ? "s" : ""}</strong> dos próximos ${DIAS_AVISO_PENDENTES} dias. ` +
       `O próximo (${escapeHtml(proximoPendente.data.timeCasa)} x ${escapeHtml(proximoPendente.data.timeFora)}) fecha em <strong>${formatDuracao(resta)}</strong>.`
     );
   } else {
