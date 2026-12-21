@@ -6,6 +6,15 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // NOVO (2026-12-20): é participante cadastrado pelo admin?
+    // Ter login no Firebase não basta: precisa existir o documento users/{uid},
+    // que só o admin cria. Assim, quem criar uma conta por conta própria
+    // (fora do painel do admin) não consegue ler nem gravar nada.
+    function isMember() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
     function isAdmin() {
       return isSignedIn() &&
         exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
@@ -37,7 +46,10 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow read: if isSignedIn();
+      // ALTERADO: só participantes cadastrados leem a lista (nomes e e-mails).
+      // Qualquer login pode consultar o PRÓPRIO documento: a tela de login usa
+      // isso para saber se a pessoa está cadastrada (se não estiver, faz logout).
+      allow read: if isMember() || (isSignedIn() && request.auth.uid == userId);
       allow write: if isAdmin();
 
       // O próprio usuário pode marcar que já trocou a senha provisória.
@@ -51,7 +63,7 @@ service cloud.firestore {
     }
 
     match /jogos/{gameId} {
-      allow read: if isSignedIn();
+      allow read: if isMember();
       allow write: if isAdmin();
     }
 
@@ -59,7 +71,7 @@ service cloud.firestore {
       // ALTERADO: "resource == null" libera consultar um palpite que ainda
       // não existe (o app faz isso para saber se o participante já palpitou).
       // Sem isso o Firestore nega e a página do participante fica em branco.
-      allow read: if isSignedIn() && (
+      allow read: if isMember() && (
         resource == null ||
         resource.data.userId == request.auth.uid ||
         isAdmin() ||
@@ -67,14 +79,14 @@ service cloud.firestore {
       );
 
       // ALTERADO: + palpiteDoParticipanteValido()
-      allow create: if isSignedIn()
+      allow create: if isMember()
         && request.resource.data.userId == request.auth.uid
         && palpiteId == (request.auth.uid + '_' + request.resource.data.gameId)
         && palpiteDoParticipanteValido()
         && !jogoBloqueadoParaPalpite(request.resource.data.gameId);
 
       // ALTERADO: + palpiteDoParticipanteValido()
-      allow update: if isSignedIn()
+      allow update: if isMember()
         && request.resource.data.userId == request.auth.uid
         && request.resource.data.userId == resource.data.userId
         && request.resource.data.gameId == resource.data.gameId
@@ -114,22 +126,22 @@ service cloud.firestore {
     }
 
     match /bonusPerguntas/{perguntaId} {
-      allow read: if isSignedIn();
+      allow read: if isMember();
       allow write: if isAdmin();
     }
 
     match /bonusRespostas/{respostaId} {
       // Cada um vê a própria resposta; as dos outros só depois do prazo.
-      allow read: if isSignedIn() && (
+      allow read: if isMember() && (
         resource == null ||
         resource.data.userId == request.auth.uid ||
         isAdmin() ||
         bonusFechado(resource.data.perguntaId)
       );
 
-      allow create: if isSignedIn() && respostaBonusValida(respostaId);
+      allow create: if isMember() && respostaBonusValida(respostaId);
 
-      allow update: if isSignedIn()
+      allow update: if isMember()
         && resource.data.userId == request.auth.uid
         && resource.data.perguntaId == request.resource.data.perguntaId
         && respostaBonusValida(respostaId);
@@ -147,16 +159,16 @@ service cloud.firestore {
     // O admin grava o ranking calculado num único documento; os participantes
     // leem só ele (economiza leituras do plano gratuito).
     match /resumo/{docId} {
-      allow read: if isSignedIn();
+      allow read: if isMember();
       allow write: if isAdmin();
     }
 
     // ---------- NOVO: Perfil (apelido, foto e time do coração) ----------
     // Cada um edita só o próprio. Foto: JPEG pequeno em base64 (até ~60 mil caracteres).
     match /perfis/{userId} {
-      allow read: if isSignedIn();
+      allow read: if isMember();
 
-      allow create, update: if isSignedIn()
+      allow create, update: if isMember()
         && request.auth.uid == userId
         && request.resource.data.keys().hasOnly(['apelido', 'time', 'foto'])
         && request.resource.data.apelido is string
@@ -169,6 +181,14 @@ service cloud.firestore {
             || request.resource.data.foto.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'));
 
       allow delete: if isAdmin() || (isSignedIn() && request.auth.uid == userId);
+    }
+
+    // ---------- NOVO (2026-12-20): E-mails dos participantes ----------
+    // Ficam separados da ficha "users" (que todos os participantes leem para
+    // mostrar os nomes). Aqui só o admin lê e grava; cada um pode ler o próprio.
+    match /contatos/{userId} {
+      allow read: if isAdmin() || (isSignedIn() && request.auth.uid == userId);
+      allow write: if isAdmin();
     }
 
     // ---------- NOVO: Controle de pagamento (só o admin vê e altera) ----------
