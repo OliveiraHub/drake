@@ -27,6 +27,9 @@ js/
   pages/participante.js    Página do participante: login, abas e carga inicial
   pages/participante/      Uma parte por aba: palpites, ranking, bonus, perfil, regras,
                            avisos (pendentes e relógio) e comum (dados compartilhados)
+  pages/admin.js           Painel do admin: login, abas e carga inicial
+  pages/admin/             Uma parte por aba: jogos, importar, participantes, palpites,
+                           bonus, conta, ranking (recálculo), backup e comum
   services/                Todo acesso ao banco de dados (Firestore) passa por aqui
     backend.js             Conector trocável (Firebase de verdade ou banco de mentira nos testes)
     firebase-backend.js    Liga o conector ao Firestore (importado pelas páginas)
@@ -80,3 +83,10 @@ resumo/ranking 2 s depois quando a alteração afeta o ranking.
 As páginas carregam o CSS com um número de versão, por exemplo
 `base.css?v=1`. Ao alterar um CSS, aumente esse número nas páginas que o usam
 (`?v=2`), para os celulares baixarem a versão nova em vez de usar a guardada.
+
+## Ao criar uma parte nova em js/pages/
+
+O arquivo de entrada de cada página (js/pages/participante.js ou admin.js)
+precisa importar TODAS as partes, mesmo as que ninguém chama pelo nome
+(ex.: backup.js, que só registra o clique no próprio botão). Parte não
+importada não é carregada pelo navegador, e os botões dela param de funcionar.
